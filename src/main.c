@@ -29,16 +29,32 @@ int main(void) {
 		utworzone++;
 	}
 
+	//oczekiwanie na zakonczenie robotnic
 	for (int i=0; i<utworzone; i++) {
+		int status;
 		pid_t pid;
-
 		do {
-			pid = wait(NULL);
+			pid = wait(&status);
 		} while (pid == -1 && errno == EINTR);
-		if (pid == -1 ) {
+
+		if (pid == -1) {
 			perror("wait");
 			wynik = EXIT_FAILURE;
 			break;
+		}
+
+		if (WIFEXITED(status)) {
+			int kod = WEXITSTATUS(status);
+			printf("[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n",
+			(int)pid, kod);
+
+			if (kod != EXIT_SUCCESS) {
+				wynik = EXIT_FAILURE;
+			}
+		} else if (WIFSIGNALED(status)) {
+			printf("[MAIN] Mrowka %d zostala zakonczona sygnalem %d.\n",
+               		(int)pid, WTERMSIG(status));
+			wynik = EXIT_FAILURE;
 		}
 	}
 
