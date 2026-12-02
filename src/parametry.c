@@ -19,16 +19,26 @@ int wczytaj_liczbe(const char *tekst, int *wartosc){
 	return 0;
 }
 
-int wczytaj_parametry(int argc, char *argv[], int *M) {
-	if (argc > 2) {
-		fprintf(stderr, "Uzycie: %s [M]\n", argv[0]);
+int wczytaj_parametry(int argc, char *argv[], int *M, int *K) {
+	if (argc > 3) {
+		fprintf(stderr, "Uzycie: %s [M] [K]\n", argv[0]);
 		return -1;
 	}
-	if (argc == 2) {
+	if (argc >= 2) {
 		if (wczytaj_liczbe(argv[1], M) == -1) {
 			fprintf(stderr, "Niepoprawna liczba robotnic.\n");
 			return -1;
 		}
+	}
+	if (argc == 3) {
+		if (wczytaj_liczbe(argv[2], K) == -1) {
+			fprintf(stderr, "Niepoprawna pojemnosc spichlerza.\n");
+			return -1;
+		}
+	}
+	if (2 * (*K) >= *M) {
+		fprintf(stderr, "Pojemnosc musi spelniac warunek K < M/2.\n");
+		return -1;
 	}
 	return 0;
 }

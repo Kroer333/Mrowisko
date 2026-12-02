@@ -7,12 +7,14 @@
 
 int main(int argc, char *argv[]) {
 	int M = 3;
+	int K = 1;
 	int wynik = EXIT_SUCCESS;
-	if (wczytaj_parametry(argc, argv, &M) == -1) {
+	if (wczytaj_parametry(argc, argv, &M, &K) == -1) {
 		return EXIT_FAILURE;
 	}
 
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
+	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
 	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
 	int utworzone = utworz_robotnice(M);
 
