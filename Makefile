@@ -3,9 +3,9 @@ CFLAGS = -Wall -Wextra -std=gnu11 -g -Iinclude
 
 all: bin/main bin/mrowka
 
-bin/main: src/main.c src/procesy.c include/procesy.h
+bin/main: src/main.c src/procesy.c src/parametry.c include/procesy.h include/parametry.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/main.c  src/procesy.c -o bin/main
+	$(CC) $(CFLAGS) src/main.c  src/procesy.c src/parametry.c -o bin/main
 
 bin/mrowka: src/mrowka.c
 	mkdir -p bin
