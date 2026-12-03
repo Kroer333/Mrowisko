@@ -11,6 +11,8 @@ int utworz_robotnice(int M) {
 	fflush(stdout);
 
 	for (int i = 0; i < M; i++) {
+		char identyfikator[16];
+		snprintf(identyfikator, sizeof(identyfikator), "%d", i+1);
 		pid_t pid = fork();
 
 		if (pid == -1) {
@@ -18,7 +20,7 @@ int utworz_robotnice(int M) {
 			break;
 		}
 		if (pid == 0) {
-			execl("./bin/mrowka", "mrowka", (char *)NULL);
+			execl("./bin/mrowka", "mrowka", identyfikator, (char *)NULL);
 			perror("execl");
 			_exit(EXIT_FAILURE);
 		}
