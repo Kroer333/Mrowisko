@@ -3,6 +3,18 @@
 #include <unistd.h>
 #include "parametry.h"
 
+void wykonaj_cykl(int identyfikator) {
+	printf("[MROWKA %d] Transportuje zasoby.\n", identyfikator);
+	sleep(1);
+	printf("[MROWKA %d] Wchodzi do spichlerza.\n", identyfikator);
+	sleep(1);
+	printf("[MROWKA %d] Wyladowuje zasoby.\n", identyfikator);
+	sleep(1);
+	printf("[MROWKA %d] Wraca na powierzchnie.\n", identyfikator);
+	sleep(1);
+	printf("[MROWKA %d] Zakonczyla cykl transportowy.\n", identyfikator);
+}
+
 int main(int argc, char *argv[]) {
 	int identyfikator;
 
@@ -16,7 +28,9 @@ int main(int argc, char *argv[]) {
 	}
 
 	printf("[MROWKA %d] Rozpoczeto prace. PID: %d\n", identyfikator, (int)getpid());
-	sleep(3);
+
+	wykonaj_cykl(identyfikator);
+
 	printf("[MROWKA %d] Zakonczono prace. PID: %d\n", identyfikator, (int)getpid());
 
 	return EXIT_SUCCESS;
