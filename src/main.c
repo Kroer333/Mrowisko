@@ -34,6 +34,9 @@ int main(int argc, char *argv[]) {
 		printf("[ZASOBY] Szacowane wolne miejsca: %ju\n",
 			dostepne);
 	}
+	if (sprawdz_dostepnosc_procesow(M, limit_procesow, zajete) == -1) {
+		return EXIT_FAILURE;
+	}
 
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
