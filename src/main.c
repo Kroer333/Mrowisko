@@ -4,14 +4,21 @@
 
 #include "procesy.h"
 #include "parametry.h"
+#include "zasoby.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
 	int K = 1;
 	int wynik = EXIT_SUCCESS;
+	rlim_t limit_procesow;
+
 	if (wczytaj_parametry(argc, argv, &M, &K) == -1) {
 		return EXIT_FAILURE;
 	}
+	if (pobierz_limit_procesow(&limit_procesow) == -1) {
+		return EXIT_FAILURE;
+	}
+	wyswietl_limit_procesow(limit_procesow);
 
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
