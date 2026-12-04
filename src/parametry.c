@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <limits.h>
+
 #include "parametry.h"
 
 int wczytaj_liczbe(const char *tekst, int *wartosc){
@@ -11,7 +13,7 @@ int wczytaj_liczbe(const char *tekst, int *wartosc){
 	if (errno !=0 || koniec == tekst || *koniec !='\0') {
 		return -1;
 	}
-	if (liczba < 1 || liczba > MAKS_LICZBA_MROWEK) {
+	if (liczba < 1 || liczba > INT_MAX) {
 		return -1;
 	}
 
@@ -36,7 +38,7 @@ int wczytaj_parametry(int argc, char *argv[], int *M, int *K) {
 			return -1;
 		}
 	}
-	if (2 * (*K) >= *M) {
+	if (*K > (*M - 1) / 2) {
 		fprintf(stderr, "Pojemnosc musi spelniac warunek K < M/2.\n");
 		return -1;
 	}

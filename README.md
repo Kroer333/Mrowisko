@@ -45,7 +45,9 @@ Parametry:
 | K | Początkowa pojemność spichlerza | 1 |
 
 Obowiązuje warunek K < M/2.
-Maksymalna początkowa liczba robotnic wynosi 1000.
+
+Maksymalna początkowa liczba robotnic zależy od dostępnych zasobów systemu operacyjnego. Program odczytuje aktualny limit procesów i wątków użytkownika za pomocą getrlimit() oraz szacuje wykorzystanie tego limitu na podstawie informacji dostępnych w katalogu /proc.
+W przypadku niewystarczającej liczby dostępnych miejsc symulacja nie zostanie uruchomiona. Program obsługuje również błędy występujące podczas tworzenia procesów.
 
 Przykładowe uruchomienie:
 
