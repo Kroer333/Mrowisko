@@ -18,7 +18,22 @@ int main(int argc, char *argv[]) {
 	if (pobierz_limit_procesow(&limit_procesow) == -1) {
 		return EXIT_FAILURE;
 	}
+
 	wyswietl_limit_procesow(limit_procesow);
+	uintmax_t zajete;
+
+	if (policz_zadania_uzytkownika(&zajete) == -1) {
+		return EXIT_FAILURE;
+	}
+	printf("[ZASOBY] Wykorzystane miejsca: %ju\n", zajete);
+	if (limit_procesow != RLIM_INFINITY) {
+		uintmax_t dostepne = 0;
+		if ((uintmax_t)limit_procesow > zajete) {
+			dostepne = (uintmax_t)limit_procesow - zajete;
+		}
+		printf("[ZASOBY] Szacowane wolne miejsca: %ju\n",
+			dostepne);
+	}
 
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
