@@ -7,6 +7,8 @@
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
+#define MIN_LICZBA_CYKLI 1
+#define MAKS_LICZBA_CYKLI 3
 
 void wykonaj_cykl(int identyfikator) {
 	printf("[MROWKA %d] Transportuje zasoby.\n", identyfikator);
@@ -38,9 +40,16 @@ int main(int argc, char *argv[]) {
 
 	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
 
+	int Ei = MIN_LICZBA_CYKLI + rand() %
+		(MAKS_LICZBA_CYKLI - MIN_LICZBA_CYKLI + 1);
+
 	printf("[MROWKA %d] Rozpoczeto prace. PID: %d\n", identyfikator, (int)getpid());
 
-	wykonaj_cykl(identyfikator);
+	for (int i = 0; i < Ei; i++) {
+		printf("[MROWKA %d] Rozpoczyna cykl %d/%d.\n",
+			identyfikator, i + 1, Ei);
+		wykonaj_cykl(identyfikator);
+	}
 
 	printf("[MROWKA %d] Zakonczono prace. PID: %d\n", identyfikator, (int)getpid());
 
