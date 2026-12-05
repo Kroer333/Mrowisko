@@ -5,6 +5,7 @@
 #include "procesy.h"
 #include "parametry.h"
 #include "zasoby.h"
+#include "logi.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -41,6 +42,10 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
 	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
+	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {
+		return EXIT_FAILURE;
+	}
+
 	int utworzone = utworz_robotnice(M);
 
 	if (utworzone != M) {
@@ -51,5 +56,8 @@ int main(int argc, char *argv[]) {
 	}
 
 	printf("[MAIN] Zakonczono symulacje.\n");
+	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
+		wynik = EXIT_FAILURE;
+	}
 	return wynik;
 }
