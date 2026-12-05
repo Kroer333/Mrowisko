@@ -28,30 +28,25 @@ void wykonaj_cykl(int identyfikator) {
 
 int main(int argc, char *argv[]) {
 	int identyfikator;
+	int Ei = 0;
 
-	if (argc != 2) {
-		fprintf(stderr, "Uzycie: %s [ID]\n", argv[0]);
+	if (wczytaj_parametry_robotnicy(argc, argv, &identyfikator, &Ei) == -1) {
 		return EXIT_FAILURE;
 	}
-	if (wczytaj_liczbe(argv[1], &identyfikator) == -1) {
-		fprintf(stderr, "Niepoprawny ID robotnicy.\n");
-		return EXIT_FAILURE;
-	}
-
 	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
 
-	int Ei = MIN_LICZBA_CYKLI + rand() %
-		(MAKS_LICZBA_CYKLI - MIN_LICZBA_CYKLI + 1);
-
-	printf("[MROWKA %d] Rozpoczeto prace. PID: %d\n", identyfikator, (int)getpid());
-
+	if (Ei == 0) {
+		Ei = MIN_LICZBA_CYKLI + rand() %
+			(MAKS_LICZBA_CYKLI - MIN_LICZBA_CYKLI + 1);
+	}
+	printf("[MROWKA %d] Rozpoczeto prace. PID: %d, Ei: %d\n", identyfikator, (int)getpid(), Ei);
 	for (int i = 0; i < Ei; i++) {
-		printf("[MROWKA %d] Rozpoczyna cykl %d/%d.\n",
+		printf("[MROWKA %d] Rozpoczyna cykl %d/%d.\n", 
 			identyfikator, i + 1, Ei);
+
 		wykonaj_cykl(identyfikator);
 	}
-
-	printf("[MROWKA %d] Zakonczono prace. PID: %d\n", identyfikator, (int)getpid());
+	printf("[MROWKA %d] Osiagnieto limit cykli. PID: %d\n", identyfikator, (int)getpid());
 
 	return EXIT_SUCCESS;
 }

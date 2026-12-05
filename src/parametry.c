@@ -44,3 +44,21 @@ int wczytaj_parametry(int argc, char *argv[], int *M, int *K) {
 	}
 	return 0;
 }
+
+int wczytaj_parametry_robotnicy(int argc, char *argv[], int *identyfikator, int *Ei) {
+	if (argc < 2 || argc > 3) {
+		fprintf(stderr, "Uzycie: %s ID [Ei]\n", argv[0]);
+		return -1;
+	}
+	if (wczytaj_liczbe(argv[1], identyfikator) == -1) {
+		fprintf(stderr, "Niepoprawny identyfikator robotnicy.\n");
+		return -1;
+	}
+	if (argc == 3) {
+		if (wczytaj_liczbe(argv[2], Ei) == -1) {
+			fprintf(stderr, "Niepoprawny limit cykli robotnicy.\n");
+			return -1;
+		}
+	}
+	return 0;
+}
