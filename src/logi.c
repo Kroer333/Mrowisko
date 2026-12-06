@@ -8,6 +8,25 @@
 
 #include "logi.h"
 
+static int zablokuj_log(int plik) {
+	struct flock blokada = {
+		.l_type = F_WRLCK,
+		.l_whence = SEEK_SET,
+		.l_start = 0,
+		.l_len = 0
+	};
+	int wynik;
+
+	do {
+		wynik = fcntl(plik, F_SETLKW, &blokada);
+	} while (wynik == -1 && errno == EINTR);
+	if (wynik == -1) {
+		perror("fcntl");
+		return -1;
+	}
+	return 0;
+}
+
 int zapisz_log(const char *komunikat) {
 	time_t czas = time(NULL);
 	if (czas == (time_t)-1) {
@@ -44,6 +63,12 @@ int zapisz_log(const char *komunikat) {
 		return -1;
 	}
 
+	if (zablokuj_log(plik) == -1) {
+		if (close(plik) == -1) {
+			perror("close");
+		}
+		return -1;
+	}
 	size_t zapisano = 0;
 	int wynik = 0;
 
