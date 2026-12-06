@@ -7,9 +7,9 @@ bin/main: src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c inclu
 	mkdir -p bin
 	$(CC) $(CFLAGS) src/main.c  src/procesy.c src/parametry.c src/zasoby.c src/logi.c -o bin/main
 
-bin/mrowka: src/mrowka.c src/parametry.c include/parametry.h
+bin/mrowka: src/mrowka.c src/parametry.c src/logi.c include/parametry.h include/logi.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c -o bin/mrowka
+	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c -o bin/mrowka
 
 clean:
 	rm -rf bin

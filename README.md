@@ -7,7 +7,6 @@ Projekt z przedmiotu Systemy Operacyjne - symulacja funkcjonowania mrowiska w j�
 Symulacja przedstawia funkcjonowanie populacji mrówek robotnic, które transportują zasoby do centralnego spichlerza za pomocą trzech dwukierunkowych szybów transportowych.
 Za reprodukcję populacji odpowiada królowa, natomiast zdarzenia zewnętrzne wpływające na funkcjonowanie mrowiska reprezentuje przyroda.
 
-
 ## Środowisko
 
 - Język C (GNU11)
@@ -54,6 +53,25 @@ Przykładowe uruchomienie:
 ```bash
 ./bin/main 10 3
 ```
+
+
+## Aktualnie zaimplementowane funkcjonalności
+
+- Tworzenie niezależnych procesów robotnic za pomocą fork() i exec().
+- Obsługa zakończenia procesów potomnych.
+- Walidacja parametrów symulacji.
+- Dynamiczne odczytywanie limitów procesów i wątków użytkownika.
+- Indywidualne identyfikatory robotnic.
+- Powtarzalny cykl transportowy robotnic.
+- Losowy czas wyładunku zasobów (Di).
+- Ograniczona liczba cykli transportowych (Ei).
+- Rejestrowanie zdarzeń wraz z datą, godziną i PID procesu.
+- Synchronizacja zapisu do wspólnego pliku logów.
+
+## Logi
+
+Zdarzenia zapisywane są w pliku `mrowisko.log` znajdującym się w głównym katalogu projektu. Wpisy kolejnych symulacji są dopisywane do istniejącego pliku.
+Współbieżny zapis zabezpieczony jest blokadą pliku z wykorzystaniem funkcji fcntl().
 
 ## Status projektu
 

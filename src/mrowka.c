@@ -4,31 +4,58 @@
 #include <time.h>
 
 #include "parametry.h"
+#include "logi.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
 #define MIN_LICZBA_CYKLI 1
 #define MAKS_LICZBA_CYKLI 3
 
-void wykonaj_cykl(int identyfikator) {
-	printf("[MROWKA %d] Transportuje zasoby.\n", identyfikator);
-	sleep(1);
-	printf("[MROWKA %d] Wchodzi do spichlerza.\n", identyfikator);
-	sleep(1);
-
-	int Di = MIN_CZAS_WYLADUNKU + rand() % 
-		(MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
-	printf("[MROWKA %d] Wyladowuje zasoby przez czas %d.\n", identyfikator, Di);
-	sleep(Di);
-
-	printf("[MROWKA %d] Wraca na powierzchnie.\n", identyfikator);
-	sleep(1);
-	printf("[MROWKA %d] Zakonczyla cykl transportowy.\n", identyfikator);
+static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
+	char wpis[256];
+	int dlugosc = snprintf(wpis, sizeof(wpis),
+		"[MROWKA %d] %s\n", identyfikator, komunikat);
+	if (dlugosc < 0 || dlugosc >= (int)sizeof(wpis)) {
+		fprintf(stderr, "Blad formatowania zdarzenia.\n");
+		return -1;
+	}
+	printf("%s", wpis);
+	return zapisz_log(wpis);
 }
+
+int wykonaj_cykl(int identyfikator) {
+	char komunikat[128];
+	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
+		return -1;
+	}
+	sleep(1);
+	if (zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.") == -1) {
+		return -1;
+	}
+	sleep(1);
+
+	int Di = MIN_CZAS_WYLADUNKU + rand() %
+		(MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
+
+	snprintf(komunikat, sizeof(komunikat),
+		"Wyladowuje zasoby przez %d s.", Di);
+	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+		return -1;
+	}
+	sleep(Di);
+	if (zglos_zdarzenie(identyfikator, "Wraca na powierzchnie.") == -1) {
+		return -1;
+	}
+	sleep(1);
+	return zglos_zdarzenie(identyfikator,
+		"Zakonczyla cykl transportowy.");
+}
+
 
 int main(int argc, char *argv[]) {
 	int identyfikator;
 	int Ei = 0;
+	char komunikat[128];
 
 	if (wczytaj_parametry_robotnicy(argc, argv, &identyfikator, &Ei) == -1) {
 		return EXIT_FAILURE;
@@ -39,14 +66,25 @@ int main(int argc, char *argv[]) {
 		Ei = MIN_LICZBA_CYKLI + rand() %
 			(MAKS_LICZBA_CYKLI - MIN_LICZBA_CYKLI + 1);
 	}
-	printf("[MROWKA %d] Rozpoczeto prace. PID: %d, Ei: %d\n", identyfikator, (int)getpid(), Ei);
-	for (int i = 0; i < Ei; i++) {
-		printf("[MROWKA %d] Rozpoczyna cykl %d/%d.\n", 
-			identyfikator, i + 1, Ei);
 
-		wykonaj_cykl(identyfikator);
+	snprintf(komunikat, sizeof(komunikat),
+		"Rozpoczeto prace. PID: %d, Ei: %d", (int)getpid(), Ei);
+	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+		return EXIT_FAILURE;
 	}
-	printf("[MROWKA %d] Osiagnieto limit cykli. PID: %d\n", identyfikator, (int)getpid());
+	for (int i = 0; i < Ei; i++) {
+		snprintf(komunikat, sizeof(komunikat),
+			"Rozpoczyna cykl %d/%d.", i + 1, Ei);
+		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+			return EXIT_FAILURE;
+		}
+		if (wykonaj_cykl(identyfikator) == -1) {
+			return EXIT_FAILURE;
+		}
+	}
+	if (zglos_zdarzenie(identyfikator, "Osiagnieto limit cykli.") == -1) {
+		return EXIT_FAILURE;
+	}
 
 	return EXIT_SUCCESS;
 }
