@@ -6,6 +6,7 @@
 #include "parametry.h"
 #include "zasoby.h"
 #include "logi.h"
+#include "stan.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -39,14 +40,24 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", M);
-	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", K);
+	StanMrowiska stan = {
+		.M_poczatkowe = M,
+		.K_poczatkowe = K,
+		.K_aktualne = K,
+		.liczba_w_spichlerzu = 0
+	};
+
+	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan.M_poczatkowe);
+	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", stan.K_poczatkowe);
+	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan.K_aktualne);
+	printf("[MAIN] Liczba robotnic w spichlerzu: %d\n", stan.liczba_w_spichlerzu);
+
 	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
 	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {
 		return EXIT_FAILURE;
 	}
 
-	int utworzone = utworz_robotnice(M);
+	int utworzone = utworz_robotnice(stan.M_poczatkowe);
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
