@@ -7,6 +7,7 @@
 #include "zasoby.h"
 #include "logi.h"
 #include "stan.h"
+#include "pamiec.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -40,24 +41,25 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	StanMrowiska stan = {
-		.M_poczatkowe = M,
-		.K_poczatkowe = K,
-		.K_aktualne = K,
-		.liczba_w_spichlerzu = 0
-	};
-
-	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan.M_poczatkowe);
-	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", stan.K_poczatkowe);
-	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan.K_aktualne);
-	printf("[MAIN] Liczba robotnic w spichlerzu: %d\n", stan.liczba_w_spichlerzu);
-
-	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
-	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {
+	int id_pamieci;
+	StanMrowiska *stan;
+	if (utworz_pamiec(&id_pamieci, &stan, M, K) == -1) {
 		return EXIT_FAILURE;
 	}
 
-	int utworzone = utworz_robotnice(stan.M_poczatkowe);
+	printf("[PAMIEC] Utworzono segment o ID: %d\n", id_pamieci);
+	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan->M_poczatkowe);
+	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", stan->K_poczatkowe);
+	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan->K_aktualne);
+	printf("[MAIN] Liczba robotnic w spichlerzu: %d\n", stan->liczba_w_spichlerzu);
+
+	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
+	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {
+		zwolnij_pamiec(id_pamieci, stan);
+		return EXIT_FAILURE;
+	}
+
+	int utworzone = utworz_robotnice(stan->M_poczatkowe);
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
@@ -70,5 +72,12 @@ int main(int argc, char *argv[]) {
 	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
 		wynik = EXIT_FAILURE;
 	}
+
+	if (zwolnij_pamiec(id_pamieci, stan) == -1) {
+		wynik = EXIT_FAILURE;
+	} else {
+		printf("[PAMIEC] Usunieto segment pamieci dzielonej.\n");
+	}
+
 	return wynik;
 }

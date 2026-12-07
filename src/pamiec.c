@@ -1,0 +1,41 @@
+#include <stdio.h>
+#include <sys/types.h>
+#include <sys/ipc.h>
+#include <sys/shm.h>
+
+#include "pamiec.h"
+
+int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
+	*id = shmget(IPC_PRIVATE, sizeof(StanMrowiska), IPC_CREAT | 0600);
+	if (*id == -1) {
+		perror("shmget");
+		return -1;
+	}
+	void *adres = shmat(*id, NULL, 0);
+	if (adres == (void *)-1) {
+		perror("shmat");
+		if (shmctl(*id, IPC_RMID, NULL) == -1) {
+			perror("shmctl");
+		}
+		return -1;
+	}
+	*stan = adres;
+	(*stan)->M_poczatkowe = M;
+	(*stan)->K_poczatkowe = K;
+	(*stan)->K_aktualne = K;
+	(*stan)->liczba_w_spichlerzu = 0;
+	return 0;
+}
+
+int zwolnij_pamiec(int id, StanMrowiska *stan) {
+	int wynik = 0;
+	if (shmctl(id, IPC_RMID, NULL) == -1) {
+		perror("shmctl");
+		wynik = -1;
+	}
+	if (shmdt(stan) == -1) {
+		perror("shmdt");
+		wynik = -1;
+	}
+	return wynik;
+}
