@@ -8,6 +8,7 @@
 #include "logi.h"
 #include "stan.h"
 #include "pamiec.h"
+#include "semafory.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -48,13 +49,22 @@ int main(int argc, char *argv[]) {
 	}
 
 	printf("[PAMIEC] Utworzono segment o ID: %d\n", id_pamieci);
+	int id_semaforow;
+	if (utworz_semafory(&id_semaforow) == -1) {
+		zwolnij_pamiec(id_pamieci, stan);
+		return EXIT_FAILURE;
+	}
+	printf("[SEMAFORY] Utworzono zbior o ID: %d\n", id_semaforow);
+
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan->M_poczatkowe);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", stan->K_poczatkowe);
 	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan->K_aktualne);
 	printf("[MAIN] Liczba robotnic w spichlerzu: %d\n", stan->liczba_w_spichlerzu);
 
 	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
+
 	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {
+		usun_semafory(id_semaforow);
 		zwolnij_pamiec(id_pamieci, stan);
 		return EXIT_FAILURE;
 	}
@@ -71,6 +81,12 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Zakonczono symulacje.\n");
 	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
 		wynik = EXIT_FAILURE;
+	}
+
+	if (usun_semafory(id_semaforow) == -1) {
+		wynik = EXIT_FAILURE;
+	} else {
+		printf("[SEMAFORY] Usunieto zbior semaforow.\n");
 	}
 
 	if (zwolnij_pamiec(id_pamieci, stan) == -1) {
