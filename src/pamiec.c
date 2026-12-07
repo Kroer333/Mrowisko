@@ -39,3 +39,21 @@ int zwolnij_pamiec(int id, StanMrowiska *stan) {
 	}
 	return wynik;
 }
+
+int dolacz_pamiec(int id, StanMrowiska **stan) {
+	void *adres = shmat(id, NULL, SHM_RDONLY);
+	if (adres == (void *)-1) {
+		perror("shmat");
+		return -1;
+	}
+	*stan = adres;
+	return 0;
+}
+
+int odlacz_pamiec(StanMrowiska *stan) {
+	if (shmdt(stan) == -1) {
+		perror("shmdt");
+		return -1;
+	}
+	return 0;
+}

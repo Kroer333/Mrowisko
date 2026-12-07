@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <limits.h>
+#include <string.h>
 
 #include "parametry.h"
 
@@ -45,11 +46,15 @@ int wczytaj_parametry(int argc, char *argv[], int *M, int *K) {
 	return 0;
 }
 
-int wczytaj_parametry_robotnicy(int argc, char *argv[], int *identyfikator, int *Ei) {
-	if (argc < 2 || argc > 3) {
-		fprintf(stderr, "Uzycie: %s ID [Ei]\n", argv[0]);
+int wczytaj_parametry_robotnicy(int argc, char *argv[],
+	int *identyfikator, int *Ei, int *id_pamieci) {
+	if (argc < 2 || argc > 4) {
+		fprintf(stderr, "Uzycie: %s ID [Ei] lub ID --pamiec SHMID\n",
+			argv[0]);
 		return -1;
 	}
+	*Ei = 0;
+	*id_pamieci = -1;
 	if (wczytaj_liczbe(argv[1], identyfikator) == -1) {
 		fprintf(stderr, "Niepoprawny identyfikator robotnicy.\n");
 		return -1;
@@ -59,6 +64,21 @@ int wczytaj_parametry_robotnicy(int argc, char *argv[], int *identyfikator, int 
 			fprintf(stderr, "Niepoprawny limit cykli robotnicy.\n");
 			return -1;
 		}
+	}
+	if (argc == 4) {
+		if (strcmp(argv[2], "--pamiec") != 0) {
+			fprintf(stderr, "Niepoprawne argumenty robotnicy.\n");
+			return -1;
+		}
+		char *koniec;
+		errno = 0;
+		long liczba = strtol(argv[3], &koniec, 10);
+		if (errno != 0 || koniec == argv[3] || *koniec != '\0' ||
+			liczba < 0 || liczba > INT_MAX) {
+			fprintf(stderr, "Niepoprawny identyfikator pamieci.\n");
+			return -1;
+		}
+		*id_pamieci = (int)liczba;
 	}
 	return 0;
 }

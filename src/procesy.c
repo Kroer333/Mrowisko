@@ -6,21 +6,22 @@
 #include <errno.h>
 #include "procesy.h"
 
-int utworz_robotnice(int M) {
+int utworz_robotnice(int M, int id_pamieci) {
 	int utworzone = 0;
+	char pamiec[16];
+	snprintf(pamiec, sizeof(pamiec), "%d", id_pamieci);
 	fflush(stdout);
-
 	for (int i = 0; i < M; i++) {
 		char identyfikator[16];
-		snprintf(identyfikator, sizeof(identyfikator), "%d", i+1);
+		snprintf(identyfikator, sizeof(identyfikator), "%d", i + 1);
 		pid_t pid = fork();
-
 		if (pid == -1) {
 			perror("fork");
 			break;
 		}
 		if (pid == 0) {
-			execl("./bin/mrowka", "mrowka", identyfikator, (char *)NULL);
+			execl("./bin/mrowka", "mrowka", identyfikator,
+				"--pamiec", pamiec, (char *)NULL);
 			perror("execl");
 			_exit(EXIT_FAILURE);
 		}

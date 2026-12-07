@@ -5,6 +5,7 @@
 
 #include "parametry.h"
 #include "logi.h"
+#include "pamiec.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
@@ -15,6 +16,7 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	char wpis[256];
 	int dlugosc = snprintf(wpis, sizeof(wpis),
 		"[MROWKA %d] %s\n", identyfikator, komunikat);
+
 	if (dlugosc < 0 || dlugosc >= (int)sizeof(wpis)) {
 		fprintf(stderr, "Blad formatowania zdarzenia.\n");
 		return -1;
@@ -51,15 +53,8 @@ int wykonaj_cykl(int identyfikator) {
 		"Zakonczyla cykl transportowy.");
 }
 
-
-int main(int argc, char *argv[]) {
-	int identyfikator;
-	int Ei = 0;
+static int pracuj_robotnica(int identyfikator, int Ei) {
 	char komunikat[128];
-
-	if (wczytaj_parametry_robotnicy(argc, argv, &identyfikator, &Ei) == -1) {
-		return EXIT_FAILURE;
-	}
 	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
 
 	if (Ei == 0) {
@@ -82,9 +77,33 @@ int main(int argc, char *argv[]) {
 			return EXIT_FAILURE;
 		}
 	}
+
 	if (zglos_zdarzenie(identyfikator, "Osiagnieto limit cykli.") == -1) {
 		return EXIT_FAILURE;
 	}
 
 	return EXIT_SUCCESS;
+}
+
+int main(int argc, char *argv[]) {
+	int identyfikator;
+	int Ei = 0;
+	int id_pamieci = -1;
+	StanMrowiska *stan = NULL;
+	if (wczytaj_parametry_robotnicy(argc, argv, &identyfikator, &Ei, &id_pamieci) == -1) {
+		return EXIT_FAILURE;
+	}
+	if (id_pamieci != -1) {
+		if (dolacz_pamiec(id_pamieci, &stan) == -1) {
+			return EXIT_FAILURE;
+		}
+		printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, stan->K_aktualne);
+	}
+	int wynik = pracuj_robotnica(identyfikator, Ei);
+	if (stan != NULL) {
+		if (odlacz_pamiec(stan) == -1) {
+			wynik = EXIT_FAILURE;
+		}
+	}
+	return wynik;
 }

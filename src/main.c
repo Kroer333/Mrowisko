@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	int utworzone = utworz_robotnice(stan->M_poczatkowe);
+	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci);
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
