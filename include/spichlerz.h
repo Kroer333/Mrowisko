@@ -3,7 +3,9 @@
 
 #include "stan.h"
 
-int wejdz_do_spichlerza(StanMrowiska *stan);
+#define SPICHLERZ_PRZEKROCZONO_CZAS (-2)
+
+int wejdz_do_spichlerza(StanMrowiska *stan, int Tc);
 int opusc_spichlerz(StanMrowiska *stan);
 
 #endif

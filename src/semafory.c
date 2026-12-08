@@ -1,8 +1,10 @@
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/ipc.h>
 #include <sys/sem.h>
+#include <time.h>
 
 #include "semafory.h"
 
@@ -67,20 +69,45 @@ int odblokuj_stan(int id) {
 	return wykonaj_operacje(id, 1);
 }
 
-int zablokuj_stan_gdy_wolne(int id) {
+int zablokuj_stan_gdy_wolne(int id, int Tc) {
 	struct sembuf operacje[2] = {
 		{.sem_num = 1, .sem_op = 0, .sem_flg = 0},
 		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
 	};
-	int wynik;
-	do {
-		wynik = semop(id, operacje, 2);
-	} while (wynik == -1 && errno == EINTR);
-	if (wynik == -1) {
-		perror("semop");
+	struct timespec koniec;
+	struct timespec teraz;
+	struct timespec pozostalo;
+	if (clock_gettime(CLOCK_MONOTONIC, &koniec) == -1) {
+		perror("clock_gettime");
 		return -1;
 	}
-	return 0;
+	koniec.tv_sec += Tc;
+	while (1) {
+		if (clock_gettime(CLOCK_MONOTONIC, &teraz) == -1) {
+			perror("clock_gettime");
+			return -1;
+		}
+		pozostalo.tv_sec = koniec.tv_sec - teraz.tv_sec;
+		pozostalo.tv_nsec = koniec.tv_nsec - teraz.tv_nsec;
+		if (pozostalo.tv_nsec < 0) {
+			pozostalo.tv_sec--;
+			pozostalo.tv_nsec += 1000000000L;
+		}
+		if (pozostalo.tv_sec < 0 ||
+			(pozostalo.tv_sec == 0 && pozostalo.tv_nsec == 0)) {
+			return 1;
+		}
+		if (semtimedop(id, operacje, 2, &pozostalo) == 0) {
+			return 0;
+		}
+		if (errno == EAGAIN) {
+			return 1;
+		}
+		if (errno != EINTR) {
+			perror("semtimedop");
+			return -1;
+		}
+	}
 }
 
 int ustaw_blokade_wejscia(int id, int wartosc) {

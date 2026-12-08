@@ -13,6 +13,7 @@
 #define MAKS_CZAS_WYLADUNKU 5
 #define MIN_LICZBA_CYKLI 1
 #define MAKS_LICZBA_CYKLI 3
+#define CZAS_OCZEKIWANIA 5
 
 static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	char wpis[256];
@@ -62,10 +63,19 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 		if (zglos_zdarzenie(identyfikator, "Oczekuje na wejscie.") == -1) {
 			return -1;
 		}
-		int liczba = wejdz_do_spichlerza(stan);
+
+		int liczba = wejdz_do_spichlerza(stan, CZAS_OCZEKIWANIA);
+		if (liczba == SPICHLERZ_PRZEKROCZONO_CZAS) {
+			snprintf(komunikat, sizeof(komunikat), "Przekroczono czas oczekiwania Tc: %d s. Konczy prace.", CZAS_OCZEKIWANIA);
+			if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+				return -1;
+			}
+			return 1;
+		}
 		if (liczba == -1) {
 			return -1;
 		}
+
 		snprintf(komunikat, sizeof(komunikat), "Zajetosc po wejsciu: %d.", liczba);
 		wynik = zglos_zdarzenie(identyfikator, komunikat);
 	}
@@ -109,8 +119,13 @@ static int pracuj_robotnica(int identyfikator, int Ei, StanMrowiska *stan) {
 		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 			return EXIT_FAILURE;
 		}
-		if (wykonaj_cykl(identyfikator, stan) == -1) {
+
+		int wynik_cyklu = wykonaj_cykl(identyfikator, stan);
+		if (wynik_cyklu == -1) {
 			return EXIT_FAILURE;
+		}
+		if (wynik_cyklu == 1) {
+			return EXIT_SUCCESS;
 		}
 	}
 

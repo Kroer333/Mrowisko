@@ -3,9 +3,14 @@
 #include "spichlerz.h"
 #include "semafory.h"
 
-int wejdz_do_spichlerza(StanMrowiska *stan) {
+int wejdz_do_spichlerza(StanMrowiska *stan, int Tc) {
 	int id = stan->id_semaforow;
-	if (zablokuj_stan_gdy_wolne(id) == -1) {
+	int wynik = zablokuj_stan_gdy_wolne(id, Tc);
+
+	if (wynik == 1) {
+		return SPICHLERZ_PRZEKROCZONO_CZAS;
+	}
+	if (wynik == -1) {
 		return -1;
 	}
 	if (stan->liczba_w_spichlerzu >= stan->K_aktualne) {
