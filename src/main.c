@@ -54,6 +54,7 @@ int main(int argc, char *argv[]) {
 		zwolnij_pamiec(id_pamieci, stan);
 		return EXIT_FAILURE;
 	}
+	stan->id_semaforow = id_semaforow;
 	printf("[SEMAFORY] Utworzono zbior o ID: %d\n", id_semaforow);
 
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan->M_poczatkowe);

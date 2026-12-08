@@ -24,6 +24,7 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	(*stan)->K_poczatkowe = K;
 	(*stan)->K_aktualne = K;
 	(*stan)->liczba_w_spichlerzu = 0;
+	(*stan)->id_semaforow = -1;
 	return 0;
 }
 

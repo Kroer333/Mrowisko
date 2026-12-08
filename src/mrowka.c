@@ -6,6 +6,7 @@
 #include "parametry.h"
 #include "logi.h"
 #include "pamiec.h"
+#include "semafory.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
@@ -97,7 +98,17 @@ int main(int argc, char *argv[]) {
 		if (dolacz_pamiec(id_pamieci, &stan) == -1) {
 			return EXIT_FAILURE;
 		}
-		printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, stan->K_aktualne);
+
+		if (zablokuj_stan(stan->id_semaforow) == -1) {
+			odlacz_pamiec(stan);
+			return EXIT_FAILURE;
+		}
+		int pojemnosc = stan->K_aktualne;
+		if (odblokuj_stan(stan->id_semaforow) == -1) {
+			odlacz_pamiec(stan);
+			return EXIT_FAILURE;
+		}
+		printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, pojemnosc);
 	}
 	int wynik = pracuj_robotnica(identyfikator, Ei);
 	if (stan != NULL) {
