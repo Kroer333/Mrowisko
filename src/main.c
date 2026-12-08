@@ -79,6 +79,13 @@ int main(int argc, char *argv[]) {
 		wynik = EXIT_FAILURE;
 	}
 
+	printf("[MAIN] Koncowa zajetosc spichlerza: %d\n", stan->liczba_w_spichlerzu);
+
+	if (stan->liczba_w_spichlerzu != 0) {
+		fprintf(stderr, "[MAIN] Spichlerz nie zostal oprozniony.\n");
+		wynik = EXIT_FAILURE;
+	}
+
 	printf("[MAIN] Zakonczono symulacje.\n");
 	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
 		wynik = EXIT_FAILURE;

@@ -67,6 +67,10 @@ Przykładowe uruchomienie:
 - Ograniczona liczba cykli transportowych (Ei).
 - Rejestrowanie zdarzeń wraz z datą, godziną i PID procesu.
 - Synchronizacja zapisu do wspólnego pliku logów.
+- Współdzielenie stanu symulacji za pomocą pamięci dzielonej System V.
+- Synchronizacja dostępu do wspólnego stanu za pomocą semaforów.
+- Kontrola maksymalnej liczby robotnic przebywających w spichlerzu.
+- Blokujące oczekiwanie na wolne miejsce bez aktywnego oczekiwania.
 
 ## Logi
 

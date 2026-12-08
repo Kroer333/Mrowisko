@@ -42,7 +42,7 @@ int zwolnij_pamiec(int id, StanMrowiska *stan) {
 }
 
 int dolacz_pamiec(int id, StanMrowiska **stan) {
-	void *adres = shmat(id, NULL, SHM_RDONLY);
+	void *adres = shmat(id, NULL, 0);
 	if (adres == (void *)-1) {
 		perror("shmat");
 		return -1;

@@ -5,11 +5,12 @@ all: bin/main bin/mrowka
 
 bin/main: src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c include/procesy.h include/parametry.h include/zasoby.h include/logi.h include/stan.h include/pamiec.h include/semafory.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/main.c  src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c -o bin/main
+	$(CC) $(CFLAGS) src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c -o bin/main
 
-bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c include/parametry.h include/logi.h include/pamiec.h include/stan.h include/semafory.h
+bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c include/parametry.h include/logi.h include/pamiec.h include/stan.h include/semafory.h include/spichlerz.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c -o bin/mrowka
+	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c -o bin/mrowka
+
 
 clean:
 	rm -rf bin

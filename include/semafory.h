@@ -5,5 +5,7 @@ int utworz_semafory(int *id);
 int usun_semafory(int id);
 int zablokuj_stan(int id);
 int odblokuj_stan(int id);
+int zablokuj_stan_gdy_wolne(int id);
+int ustaw_blokade_wejscia(int id, int wartosc);
 
 #endif

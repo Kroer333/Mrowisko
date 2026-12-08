@@ -7,6 +7,7 @@
 #include "logi.h"
 #include "pamiec.h"
 #include "semafory.h"
+#include "spichlerz.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
@@ -26,12 +27,8 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	return zapisz_log(wpis);
 }
 
-int wykonaj_cykl(int identyfikator) {
+static int wykonaj_pobyt(int identyfikator) {
 	char komunikat[128];
-	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
-		return -1;
-	}
-	sleep(1);
 	if (zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.") == -1) {
 		return -1;
 	}
@@ -40,8 +37,7 @@ int wykonaj_cykl(int identyfikator) {
 	int Di = MIN_CZAS_WYLADUNKU + rand() %
 		(MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
 
-	snprintf(komunikat, sizeof(komunikat),
-		"Wyladowuje zasoby przez %d s.", Di);
+	snprintf(komunikat, sizeof(komunikat), "Wyladowuje zasoby przez %d s.", Di);
 	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 		return -1;
 	}
@@ -50,11 +46,50 @@ int wykonaj_cykl(int identyfikator) {
 		return -1;
 	}
 	sleep(1);
+	return 0;
+}
+
+int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
+	char komunikat[128];
+	int wynik = 0;
+
+	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
+		return -1;
+	}
+	sleep(1);
+
+	if (stan != NULL) {
+		if (zglos_zdarzenie(identyfikator, "Oczekuje na wejscie.") == -1) {
+			return -1;
+		}
+		int liczba = wejdz_do_spichlerza(stan);
+		if (liczba == -1) {
+			return -1;
+		}
+		snprintf(komunikat, sizeof(komunikat), "Zajetosc po wejsciu: %d.", liczba);
+		wynik = zglos_zdarzenie(identyfikator, komunikat);
+	}
+	if (wynik == 0) {
+		wynik = wykonaj_pobyt(identyfikator);
+	}
+	if (stan != NULL) {
+		int liczba = opusc_spichlerz(stan);
+		if (liczba == -1) {
+			return -1;
+		}
+		snprintf(komunikat, sizeof(komunikat), "Zajetosc po wyjsciu: %d.", liczba);
+		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+			return -1;
+		}
+	}
+	if (wynik == -1) {
+		return -1;
+	}
 	return zglos_zdarzenie(identyfikator,
 		"Zakonczyla cykl transportowy.");
 }
 
-static int pracuj_robotnica(int identyfikator, int Ei) {
+static int pracuj_robotnica(int identyfikator, int Ei, StanMrowiska *stan) {
 	char komunikat[128];
 	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
 
@@ -74,7 +109,7 @@ static int pracuj_robotnica(int identyfikator, int Ei) {
 		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 			return EXIT_FAILURE;
 		}
-		if (wykonaj_cykl(identyfikator) == -1) {
+		if (wykonaj_cykl(identyfikator, stan) == -1) {
 			return EXIT_FAILURE;
 		}
 	}
@@ -110,7 +145,7 @@ int main(int argc, char *argv[]) {
 		}
 		printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, pojemnosc);
 	}
-	int wynik = pracuj_robotnica(identyfikator, Ei);
+	int wynik = pracuj_robotnica(identyfikator, Ei, stan);
 	if (stan != NULL) {
 		if (odlacz_pamiec(stan) == -1) {
 			wynik = EXIT_FAILURE;
