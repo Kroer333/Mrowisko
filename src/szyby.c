@@ -1,12 +1,15 @@
 #include <stdio.h>
-#include <limits.h>
 
 #include "szyby.h"
 
 int wejdz_do_szybu(StanSzybu *szyb, KierunekSzybu kierunek) {
-	if (kierunek != SZYB_DO_WNETRZA &&
-		kierunek != SZYB_NA_POWIERZCHNIE) {
+	if (kierunek != SZYB_DO_WNETRZA && kierunek != SZYB_NA_POWIERZCHNIE) {
 		fprintf(stderr, "[SZYB] Niepoprawny kierunek ruchu.\n");
+		return -1;
+	}
+	if (szyb->przepustowosc <= 0 ||
+		szyb->liczba_w_szybie < 0) {
+		fprintf(stderr, "[SZYB] Niepoprawny stan szybu.\n");
 		return -1;
 	}
 	if (!szyb->otwarty) {
@@ -16,9 +19,8 @@ int wejdz_do_szybu(StanSzybu *szyb, KierunekSzybu kierunek) {
 		szyb->kierunek != kierunek) {
 		return 1;
 	}
-	if (szyb->liczba_w_szybie == INT_MAX) {
-		fprintf(stderr, "[SZYB] Przepelnienie licznika.\n");
-		return -1;
+	if (szyb->liczba_w_szybie >= szyb->przepustowosc) {
+		return 1;
 	}
 	szyb->kierunek = kierunek;
 	szyb->liczba_w_szybie++;
