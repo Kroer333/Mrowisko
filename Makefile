@@ -11,8 +11,14 @@ bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c 
 	mkdir -p bin
 	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c -o bin/mrowka
 
+bin/test_szyby: tests/test_szyby.c src/szyby.c include/szyby.h include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) tests/test_szyby.c src/szyby.c -o bin/test_szyby
+
+test-szyby: bin/test_szyby
+	./bin/test_szyby
 
 clean:
 	rm -rf bin
 
-.PHONY: all clean
+.PHONY: all clean test-szyby
