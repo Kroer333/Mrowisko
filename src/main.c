@@ -98,6 +98,12 @@ int main(int argc, char *argv[]) {
 		wynik = EXIT_FAILURE;
 	}
 
+	printf("[MAIN] Oczekujace na wyjscie: %d\n", stan->oczekujace_na_wyjscie);
+	if (stan->oczekujace_na_wyjscie != 0) {
+		fprintf(stderr, "[MAIN] Niezerowy licznik oczekujacych na wyjscie.\n");
+		wynik = EXIT_FAILURE;
+	}
+
 	printf("[MAIN] Zakonczono symulacje.\n");
 	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
 		wynik = EXIT_FAILURE;

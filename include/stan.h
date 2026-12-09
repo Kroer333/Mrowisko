@@ -23,6 +23,7 @@ typedef struct {
 	int K_aktualne;
 	int liczba_w_spichlerzu;
 	int id_semaforow;
+	int oczekujace_na_wyjscie;
 	StanSzybu szyby[LICZBA_SZYBOW];
 } StanMrowiska;
 

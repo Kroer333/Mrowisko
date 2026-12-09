@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/sem.h>
 
+#include "semafory.h"
 #include "szyby.h"
 
 static int test_przepustowosci(void) {
@@ -79,6 +81,52 @@ static int test_arbitrazu(void) {
 	return 0;
 }
 
+static int sprawdz_blokady(int id, int oczekiwane_wejscie) {
+	int wejscie = semctl(id, 2, GETVAL);
+	if (wejscie == -1) {
+		perror("semctl");
+		return -1;
+	}
+	int wyjscie = semctl(id, 3, GETVAL);
+	if (wyjscie == -1) {
+		perror("semctl");
+		return -1;
+	}
+	return wejscie == oczekiwane_wejscie && wyjscie == 0 ? 0 : -1;
+}
+
+static int test_pierwszenstwa_wyjscia(void) {
+	StanMrowiska stan = {0};
+	int wynik = -1;
+
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		stan.szyby[i].otwarty = 1;
+		stan.szyby[i].przepustowosc = 2;
+		stan.szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+	if (utworz_semafory(&stan.id_semaforow) == -1) {
+		return -1;
+	}
+	if (zablokuj_stan(stan.id_semaforow) == 0) {
+		stan.oczekujace_na_wyjscie = 1;
+
+		if (odswiez_blokady_szybow(&stan) == 0 && sprawdz_blokady(stan.id_semaforow, 1) == 0) {
+			stan.oczekujace_na_wyjscie = 0;
+
+			if (odswiez_blokady_szybow(&stan) == 0 && sprawdz_blokady(stan.id_semaforow, 0) == 0) {
+				wynik = 0;
+			}
+		}
+		if (odblokuj_stan(stan.id_semaforow) == -1) {
+			wynik = -1;
+		}
+	}
+	if (usun_semafory(stan.id_semaforow) == -1) {
+		wynik = -1;
+	}
+	return wynik;
+}
+
 int main(void) {
 	StanSzybu szyb = {
 		.otwarty = 1,
@@ -113,18 +161,21 @@ int main(void) {
 	}
 
 	printf("[TEST] Kontrola kierunku szybu dziala poprawnie.\n");
-
 	if (test_przepustowosci() == -1) {
 		fprintf(stderr, "[TEST] Blad kontroli przepustowosci.\n");
 		return EXIT_FAILURE;
 	}
 	printf("[TEST] Kontrola przepustowosci szybu dziala poprawnie.\n");
-
 	if (test_arbitrazu() == -1) {
 		fprintf(stderr, "[TEST] Blad arbitrazu szybow.\n");
 		return EXIT_FAILURE;
 	}
 	printf("[TEST] Arbitraz szybow dziala poprawnie.\n");
+		if (test_pierwszenstwa_wyjscia() == -1) {
+		fprintf(stderr, "[TEST] Blad pierwszenstwa wyjscia.\n");
+		return EXIT_FAILURE;
+	}
+	printf("[TEST] Pierwszenstwo wyjscia dziala poprawnie.\n");
 
 	return EXIT_SUCCESS;
 }
