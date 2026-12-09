@@ -42,6 +42,43 @@ static int test_przepustowosci(void) {
 	return 0;
 }
 
+static int test_arbitrazu(void) {
+	StanMrowiska stan = {0};
+	int numer;
+
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		stan.szyby[i].otwarty = 1;
+		stan.szyby[i].przepustowosc = 2;
+		stan.szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+	if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 0 || numer != 0) {
+		return -1;
+	}
+	if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 0) {
+		return -1;
+	}
+	if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 0 || numer != 1) {
+		return -1;
+	}
+	if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 0) {
+		return -1;
+	}
+	if (wejdz_do_szybu(&stan.szyby[1], SZYB_NA_POWIERZCHNIE) != 0) {
+		return -1;
+	}
+	if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 0 || numer != 2) {
+		return -1;
+	}
+	stan.szyby[2].otwarty = 0;
+	if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 1 || numer != -1) {
+		return -1;
+	}
+	if (wybierz_szyb(&stan, SZYB_NA_POWIERZCHNIE, &numer) != 0 || numer != 1) {
+		return -1;
+	}
+	return 0;
+}
+
 int main(void) {
 	StanSzybu szyb = {
 		.otwarty = 1,
@@ -82,5 +119,12 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 	printf("[TEST] Kontrola przepustowosci szybu dziala poprawnie.\n");
+
+	if (test_arbitrazu() == -1) {
+		fprintf(stderr, "[TEST] Blad arbitrazu szybow.\n");
+		return EXIT_FAILURE;
+	}
+	printf("[TEST] Arbitraz szybow dziala poprawnie.\n");
+
 	return EXIT_SUCCESS;
 }
