@@ -8,6 +8,7 @@
 #include "pamiec.h"
 #include "semafory.h"
 #include "spichlerz.h"
+#include "szyby.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
@@ -28,75 +29,104 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	return zapisz_log(wpis);
 }
 
-static int wykonaj_pobyt(int identyfikator) {
+static int wykonaj_wyladunek(int identyfikator) {
 	char komunikat[128];
-	if (zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.") == -1) {
-		return -1;
-	}
-	sleep(1);
-
-	int Di = MIN_CZAS_WYLADUNKU + rand() %
-		(MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
-
+	int Di = MIN_CZAS_WYLADUNKU + rand() % (MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
 	snprintf(komunikat, sizeof(komunikat), "Wyladowuje zasoby przez %d s.", Di);
 	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 		return -1;
 	}
 	sleep(Di);
-	if (zglos_zdarzenie(identyfikator, "Wraca na powierzchnie.") == -1) {
+	return 0;
+}
+
+static int przejdz_szyb(int identyfikator, StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
+	char komunikat[128];
+	snprintf(komunikat, sizeof(komunikat), "Wchodzi do szybu %d, kierunek: %s.", numer + 1, kierunek == SZYB_DO_WNETRZA ? "do wnetrza" : "na powierzchnie");
+	int wynik = zglos_zdarzenie(identyfikator, komunikat);
+	sleep(1);
+	if (zwolnij_szyb(stan, numer, kierunek) == -1) {
 		return -1;
 	}
-	sleep(1);
-	return 0;
+	snprintf(komunikat, sizeof(komunikat), "Opuszcza szyb %d.", numer + 1);
+	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+		return -1;
+	}
+	return wynik;
 }
 
 int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 	char komunikat[128];
 	int wynik = 0;
-
+	int numer;
 	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
 		return -1;
 	}
 	sleep(1);
 
-	if (stan != NULL) {
-		if (zglos_zdarzenie(identyfikator, "Oczekuje na wejscie.") == -1) {
+	if (stan == NULL) {
+		if (zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.") == -1) {
 			return -1;
 		}
-
-		int liczba = wejdz_do_spichlerza(stan, CZAS_OCZEKIWANIA);
-		if (liczba == SPICHLERZ_PRZEKROCZONO_CZAS) {
-			snprintf(komunikat, sizeof(komunikat), "Przekroczono czas oczekiwania Tc: %d s. Konczy prace.", CZAS_OCZEKIWANIA);
-			if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
-				return -1;
-			}
-			return 1;
-		}
-		if (liczba == -1) {
+		sleep(1);
+		if (wykonaj_wyladunek(identyfikator) == -1) {
 			return -1;
 		}
-
-		snprintf(komunikat, sizeof(komunikat), "Zajetosc po wejsciu: %d.", liczba);
-		wynik = zglos_zdarzenie(identyfikator, komunikat);
+		if (zglos_zdarzenie(identyfikator, "Wraca na powierzchnie.") == -1) {
+			return -1;
+		}
+		sleep(1);
+		return zglos_zdarzenie(identyfikator, "Zakonczyla cykl transportowy.");
 	}
-	if (wynik == 0) {
-		wynik = wykonaj_pobyt(identyfikator);
+
+	if (zglos_zdarzenie(identyfikator, "Oczekuje na wejscie.") == -1) {
+		return -1;
 	}
-	if (stan != NULL) {
-		int liczba = opusc_spichlerz(stan);
-		if (liczba == -1) {
-			return -1;
-		}
-		snprintf(komunikat, sizeof(komunikat), "Zajetosc po wyjsciu: %d.", liczba);
+	int liczba = wejdz_do_spichlerza(stan, CZAS_OCZEKIWANIA, &numer);
+	if (liczba == SPICHLERZ_PRZEKROCZONO_CZAS) {
+		snprintf(komunikat, sizeof(komunikat), "Przekroczono czas oczekiwania Tc: %d s. Konczy prace.", CZAS_OCZEKIWANIA);
 		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 			return -1;
 		}
+		return 1;
+	}
+	if (liczba == -1) {
+		return -1;
+	}
+	snprintf(komunikat, sizeof(komunikat), "Zajetosc po rezerwacji miejsca: %d.", liczba);
+	wynik = zglos_zdarzenie(identyfikator, komunikat);
+	if (przejdz_szyb(identyfikator, stan, numer, SZYB_DO_WNETRZA) == -1) {
+		wynik = -1;
+	}
+	if (wynik == 0) {
+		wynik = zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.");
+	}
+	if (wynik == 0) {
+		wynik = wykonaj_wyladunek(identyfikator);
+	}
+	if (zglos_zdarzenie(identyfikator, "Oczekuje na wyjscie.") == -1) {
+		wynik = -1;
+	}
+	numer = zajmij_szyb_wyjsciowy(stan);
+	if (numer == -1) {
+		wynik = -1;
+	} else {
+		if (przejdz_szyb(identyfikator, stan, numer, SZYB_NA_POWIERZCHNIE) == -1) {
+			wynik = -1;
+		}
+	}
+	liczba = opusc_spichlerz(stan);
+	if (liczba == -1) {
+		return -1;
+	}
+	snprintf(komunikat, sizeof(komunikat), "Zajetosc po wyjsciu: %d.", liczba);
+	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+		return -1;
 	}
 	if (wynik == -1) {
 		return -1;
 	}
-	return zglos_zdarzenie(identyfikator,
-		"Zakonczyla cykl transportowy.");
+	return zglos_zdarzenie(identyfikator, "Zakonczyla cykl transportowy.");
 }
 
 static int pracuj_robotnica(int identyfikator, int Ei, StanMrowiska *stan) {

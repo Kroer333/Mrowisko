@@ -7,5 +7,7 @@ int zablokuj_stan(int id);
 int odblokuj_stan(int id);
 int zablokuj_stan_gdy_wolne(int id, int Tc);
 int ustaw_blokade_wejscia(int id, int wartosc);
+int zablokuj_stan_gdy_wyjscie(int id);
+int ustaw_blokady_szybow(int id, int wejscie, int wyjscie);
 
 #endif

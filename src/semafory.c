@@ -18,14 +18,14 @@ union semun {
 #endif
 
 int utworz_semafory(int *id) {
-	*id = semget(IPC_PRIVATE, 2, IPC_CREAT | 0600);
+	*id = semget(IPC_PRIVATE, 4, IPC_CREAT | 0600);
 	if (*id == -1) {
 		perror("semget");
 		return -1;
 	}
 	union semun argument;
 	argument.val = 1;
-	if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1) {
+	if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 2, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 3, SETVAL, (union semun){.val = 0}) == -1) {
 		perror("semctl");
 
 		if (semctl(*id, 0, IPC_RMID) == -1) {
@@ -70,8 +70,9 @@ int odblokuj_stan(int id) {
 }
 
 int zablokuj_stan_gdy_wolne(int id, int Tc) {
-	struct sembuf operacje[2] = {
+	struct sembuf operacje[3] = {
 		{.sem_num = 1, .sem_op = 0, .sem_flg = 0},
+		{.sem_num = 2, .sem_op = 0, .sem_flg = 0},
 		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
 	};
 	struct timespec koniec;
@@ -97,7 +98,7 @@ int zablokuj_stan_gdy_wolne(int id, int Tc) {
 			(pozostalo.tv_sec == 0 && pozostalo.tv_nsec == 0)) {
 			return 1;
 		}
-		if (semtimedop(id, operacje, 2, &pozostalo) == 0) {
+		if (semtimedop(id, operacje, 3, &pozostalo) == 0) {
 			return 0;
 		}
 		if (errno == EAGAIN) {
@@ -114,6 +115,37 @@ int ustaw_blokade_wejscia(int id, int wartosc) {
 	union semun argument;
 	argument.val = wartosc;
 	if (semctl(id, 1, SETVAL, argument) == -1) {
+		perror("semctl");
+		return -1;
+	}
+	return 0;
+}
+
+int zablokuj_stan_gdy_wyjscie(int id) {
+	struct sembuf operacje[2] = {
+		{.sem_num = 3, .sem_op = 0, .sem_flg = 0},
+		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
+	};
+	int wynik;
+	do {
+		wynik = semop(id, operacje, 2);
+	} while (wynik == -1 && errno == EINTR);
+	if (wynik == -1) {
+		perror("semop");
+		return -1;
+	}
+	return 0;
+}
+
+int ustaw_blokady_szybow(int id, int wejscie, int wyjscie) {
+	union semun argument;
+	argument.val = wejscie;
+	if (semctl(id, 2, SETVAL, argument) == -1) {
+		perror("semctl");
+		return -1;
+	}
+	argument.val = wyjscie;
+	if (semctl(id, 3, SETVAL, argument) == -1) {
 		perror("semctl");
 		return -1;
 	}

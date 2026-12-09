@@ -7,13 +7,13 @@ bin/main: src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/p
 	mkdir -p bin
 	$(CC) $(CFLAGS) src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c -o bin/main
 
-bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c include/parametry.h include/logi.h include/pamiec.h include/stan.h include/semafory.h include/spichlerz.h
+bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c include/parametry.h include/logi.h include/pamiec.h include/stan.h include/semafory.h include/spichlerz.h include/szyby.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c -o bin/mrowka
+	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c -o bin/mrowka
 
-bin/test_szyby: tests/test_szyby.c src/szyby.c include/szyby.h include/stan.h
+bin/test_szyby: tests/test_szyby.c src/szyby.c src/semafory.c include/szyby.h include/stan.h include/semafory.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) tests/test_szyby.c src/szyby.c -o bin/test_szyby
+	$(CC) $(CFLAGS) tests/test_szyby.c src/szyby.c src/semafory.c -o bin/test_szyby
 
 test-szyby: bin/test_szyby
 	./bin/test_szyby

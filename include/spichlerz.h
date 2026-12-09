@@ -5,7 +5,7 @@
 
 #define SPICHLERZ_PRZEKROCZONO_CZAS (-2)
 
-int wejdz_do_spichlerza(StanMrowiska *stan, int Tc);
+int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer);
 int opusc_spichlerz(StanMrowiska *stan);
 
 #endif

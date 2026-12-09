@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "szyby.h"
+#include "semafory.h"
 
 int wejdz_do_szybu(StanSzybu *szyb, KierunekSzybu kierunek) {
 	if (kierunek != SZYB_DO_WNETRZA && kierunek != SZYB_NA_POWIERZCHNIE) {
@@ -68,4 +69,60 @@ int wybierz_szyb(const StanMrowiska *stan, KierunekSzybu kierunek, int *numer) {
 		return 1;
 	}
 	return 0;
+}
+
+int odswiez_blokady_szybow(StanMrowiska *stan) {
+	int numer;
+	int wejscie = wybierz_szyb(stan, SZYB_DO_WNETRZA, &numer);
+	int wyjscie = wybierz_szyb(stan, SZYB_NA_POWIERZCHNIE, &numer);
+	if (wejscie == -1 || wyjscie == -1) {
+		return -1;
+	}
+	return ustaw_blokady_szybow(stan->id_semaforow, wejscie, wyjscie);
+}
+
+int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
+	int id = stan->id_semaforow;
+	int numer;
+	if (zablokuj_stan_gdy_wyjscie(id) == -1) {
+		return -1;
+	}
+	if (wybierz_szyb(stan, SZYB_NA_POWIERZCHNIE, &numer) != 0) {
+		odblokuj_stan(id);
+		return -1;
+	}
+	StanSzybu poprzedni = stan->szyby[numer];
+	if (wejdz_do_szybu(&stan->szyby[numer], SZYB_NA_POWIERZCHNIE) != 0) {
+		odblokuj_stan(id);
+		return -1;
+	}
+	if (odswiez_blokady_szybow(stan) == -1) {
+		stan->szyby[numer] = poprzedni;
+		odswiez_blokady_szybow(stan);
+		odblokuj_stan(id);
+		return -1;
+	}
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return numer;
+}
+
+int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
+	if (numer < 0 || numer >= LICZBA_SZYBOW) {
+		fprintf(stderr, "[SZYB] Niepoprawny numer szybu.\n");
+		return -1;
+	}
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	int wynik = opusc_szyb(&stan->szyby[numer], kierunek);
+	if (wynik == 0) {
+		wynik = odswiez_blokady_szybow(stan);
+	}
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
 }

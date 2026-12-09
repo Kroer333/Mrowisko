@@ -85,6 +85,14 @@ int main(int argc, char *argv[]) {
 
 	printf("[MAIN] Koncowa zajetosc spichlerza: %d\n", stan->liczba_w_spichlerzu);
 
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		printf("[SZYB %d] Koncowa zajetosc: %d, kierunek: %d\n", i + 1, stan->szyby[i].liczba_w_szybie, stan->szyby[i].kierunek);
+		if (stan->szyby[i].liczba_w_szybie != 0 || stan->szyby[i].kierunek != SZYB_BEZ_KIERUNKU) {
+			fprintf(stderr, "[SZYB %d] Nie zostal poprawnie oprozniony.\n", i + 1);
+			wynik = EXIT_FAILURE;
+		}
+	}
+
 	if (stan->liczba_w_spichlerzu != 0) {
 		fprintf(stderr, "[MAIN] Spichlerz nie zostal oprozniony.\n");
 		wynik = EXIT_FAILURE;
