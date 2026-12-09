@@ -62,6 +62,10 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan->K_aktualne);
 	printf("[MAIN] Liczba robotnic w spichlerzu: %d\n", stan->liczba_w_spichlerzu);
 
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		printf("[SZYB %d] Otwarty: %d, przepustowosc: %d, zajetosc: %d, kierunek: %d\n", i + 1,	stan->szyby[i].otwarty,	stan->szyby[i].przepustowosc, stan->szyby[i].liczba_w_szybie, stan->szyby[i].kierunek);
+	}
+
 	printf("[MAIN] Rozpoczeto symulacje. PID: %d\n", (int)getpid());
 
 	if (zapisz_log("[MAIN] Rozpoczeto symulacje.\n") == -1) {

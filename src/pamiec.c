@@ -25,6 +25,14 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	(*stan)->K_aktualne = K;
 	(*stan)->liczba_w_spichlerzu = 0;
 	(*stan)->id_semaforow = -1;
+
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		(*stan)->szyby[i].otwarty = 1;
+		(*stan)->szyby[i].przepustowosc = POCZATKOWA_PRZEPUSTOWOSC_SZYBU;
+		(*stan)->szyby[i].liczba_w_szybie = 0;
+		(*stan)->szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+
 	return 0;
 }
 

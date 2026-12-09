@@ -1,12 +1,29 @@
 #ifndef STAN_H
 #define STAN_H
 
+#define LICZBA_SZYBOW 3
+#define POCZATKOWA_PRZEPUSTOWOSC_SZYBU 2
+
+typedef enum {
+	SZYB_BEZ_KIERUNKU,
+	SZYB_DO_WNETRZA,
+	SZYB_NA_POWIERZCHNIE
+} KierunekSzybu;
+
+typedef struct {
+	int otwarty;
+	int przepustowosc;
+	int liczba_w_szybie;
+	KierunekSzybu kierunek;
+} StanSzybu;
+
 typedef struct {
 	int M_poczatkowe;
 	int K_poczatkowe;
 	int K_aktualne;
 	int liczba_w_spichlerzu;
 	int id_semaforow;
+	StanSzybu szyby[LICZBA_SZYBOW];
 } StanMrowiska;
 
 #endif
