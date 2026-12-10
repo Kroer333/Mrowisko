@@ -22,22 +22,23 @@ int wczytaj_liczbe(const char *tekst, int *wartosc){
 	return 0;
 }
 
-int wczytaj_parametry(int argc, char *argv[], int *M, int *K) {
+int wczytaj_parametry(int argc, char *argv[], int *M, int *K, int *tryb_szczegolowy) {
+	*tryb_szczegolowy = 0;
+	if (argc > 1 && strcmp(argv[argc - 1], "--verbose") == 0) {
+		*tryb_szczegolowy = 1;
+		argc--;
+	}
 	if (argc > 3) {
-		fprintf(stderr, "Uzycie: %s [M] [K]\n", argv[0]);
+		fprintf(stderr, "Uzycie: %s [M] [K] [--verbose]\n", argv[0]);
 		return -1;
 	}
-	if (argc >= 2) {
-		if (wczytaj_liczbe(argv[1], M) == -1) {
-			fprintf(stderr, "Niepoprawna liczba robotnic.\n");
-			return -1;
-		}
+	if (argc >= 2 && wczytaj_liczbe(argv[1], M) == -1) {
+		fprintf(stderr, "Niepoprawna liczba robotnic.\n");
+		return -1;
 	}
-	if (argc == 3) {
-		if (wczytaj_liczbe(argv[2], K) == -1) {
-			fprintf(stderr, "Niepoprawna pojemnosc spichlerza.\n");
-			return -1;
-		}
+	if (argc == 3 && wczytaj_liczbe(argv[2], K) == -1) {
+		fprintf(stderr, "Niepoprawna pojemnosc spichlerza.\n");
+		return -1;
 	}
 	if (*K > (*M - 1) / 2) {
 		fprintf(stderr, "Pojemnosc musi spelniac warunek K < M/2.\n");

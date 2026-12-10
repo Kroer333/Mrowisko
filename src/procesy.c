@@ -30,33 +30,28 @@ int utworz_robotnice(int M, int id_pamieci) {
 	return utworzone;
 }
 
-int oczekuj_na_robotnice(int utworzone) {
+int oczekuj_na_robotnice(int utworzone, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
-
 	for (int i = 0; i < utworzone; i++) {
 		int status;
 		pid_t pid;
-
 		do {
 			pid = wait(&status);
 		} while (pid == -1 && errno == EINTR);
-
 		if (pid == -1) {
 			perror("wait");
 			return EXIT_FAILURE;
 		}
-
 		if (WIFEXITED(status)) {
 			int kod = WEXITSTATUS(status);
-			printf("[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n",
-				(int)pid, kod);
-
 			if (kod != EXIT_SUCCESS) {
+				fprintf(stderr, "[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n", (int)pid, kod);
 				wynik = EXIT_FAILURE;
+			} else if (tryb_szczegolowy) {
+				printf("[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n", (int)pid, kod);
 			}
 		} else if (WIFSIGNALED(status)) {
-			printf("[MAIN] Mrowka %d zostala zakonczona sygnalem %d.\n",
-				(int)pid, WTERMSIG(status));
+			fprintf(stderr, "[MAIN] Mrowka %d zostala zakonczona sygnalem %d.\n", (int)pid, WTERMSIG(status));
 			wynik = EXIT_FAILURE;
 		}
 	}

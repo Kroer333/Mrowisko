@@ -26,6 +26,7 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	(*stan)->liczba_w_spichlerzu = 0;
 	(*stan)->id_semaforow = -1;
 	(*stan)->oczekujace_na_wyjscie = 0;
+	(*stan)->tryb_szczegolowy = 0;
 
 	for (int i = 0; i < LICZBA_SZYBOW; i++) {
 		(*stan)->szyby[i].otwarty = 1;

@@ -15,8 +15,9 @@ int main(int argc, char *argv[]) {
 	int K = 1;
 	int wynik = EXIT_SUCCESS;
 	rlim_t limit_procesow;
+	int tryb_szczegolowy;
 
-	if (wczytaj_parametry(argc, argv, &M, &K) == -1) {
+	if (wczytaj_parametry(argc, argv, &M, &K, &tryb_szczegolowy) == -1) {
 		return EXIT_FAILURE;
 	}
 	if (pobierz_limit_procesow(&limit_procesow) == -1) {
@@ -57,6 +58,9 @@ int main(int argc, char *argv[]) {
 	stan->id_semaforow = id_semaforow;
 	printf("[SEMAFORY] Utworzono zbior o ID: %d\n", id_semaforow);
 
+	stan->tryb_szczegolowy = tryb_szczegolowy;
+	printf("[MAIN] Tryb szczegolowy: %s\n", tryb_szczegolowy ? "TAK" : "NIE");
+
 	printf("[MAIN] Poczatkowa liczba robotnic: %d\n", stan->M_poczatkowe);
 	printf("[MAIN] Poczatkowa pojemnosc spichlerza: %d\n", stan->K_poczatkowe);
 	printf("[MAIN] Aktualna pojemnosc spichlerza: %d\n", stan->K_aktualne);
@@ -79,7 +83,7 @@ int main(int argc, char *argv[]) {
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
 	}
-	if (oczekuj_na_robotnice(utworzone) != EXIT_SUCCESS) {
+	if (oczekuj_na_robotnice(utworzone, tryb_szczegolowy) != EXIT_SUCCESS) {
 		wynik = EXIT_FAILURE;
 	}
 

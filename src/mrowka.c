@@ -16,6 +16,8 @@
 #define MAKS_LICZBA_CYKLI 3
 #define CZAS_OCZEKIWANIA 5
 
+static int tryb_szczegolowy = 1;
+
 static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	char wpis[256];
 	int dlugosc = snprintf(wpis, sizeof(wpis),
@@ -25,7 +27,9 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 		fprintf(stderr, "Blad formatowania zdarzenia.\n");
 		return -1;
 	}
-	printf("%s", wpis);
+	if (tryb_szczegolowy) {
+		printf("%s", wpis);
+	}
 	return zapisz_log(wpis);
 }
 
@@ -184,11 +188,14 @@ int main(int argc, char *argv[]) {
 			return EXIT_FAILURE;
 		}
 		int pojemnosc = stan->K_aktualne;
+		tryb_szczegolowy = stan->tryb_szczegolowy;
 		if (odblokuj_stan(stan->id_semaforow) == -1) {
 			odlacz_pamiec(stan);
 			return EXIT_FAILURE;
 		}
-		printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, pojemnosc);
+		if (tryb_szczegolowy) {
+			printf("[MROWKA %d] Dolaczono pamiec %d. Pojemnosc: %d\n", identyfikator, id_pamieci, pojemnosc);
+		}
 	}
 	int wynik = pracuj_robotnica(identyfikator, Ei, stan);
 	if (stan != NULL) {
