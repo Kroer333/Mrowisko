@@ -145,7 +145,8 @@ int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
 	return wynik;
 }
 
-int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
+int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek, int *nowa_przepustowosc) {
+	*nowa_przepustowosc = 0;
 	if (numer < 0 || numer >= LICZBA_SZYBOW) {
 		fprintf(stderr, "[SZYB] Niepoprawny numer szybu.\n");
 		return -1;
@@ -154,8 +155,17 @@ int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
-	int wynik = opusc_szyb(&stan->szyby[numer], kierunek);
+	StanSzybu *szyb = &stan->szyby[numer];
+	int wynik = opusc_szyb(szyb, kierunek);
 	if (wynik == 0) {
+		if (szyb->otwarty && szyb->liczba_w_szybie == 0) {
+			if (szyb->przepustowosc >= MAKS_PRZEPUSTOWOSC_SZYBU) {
+				szyb->przepustowosc = MIN_PRZEPUSTOWOSC_SZYBU;
+			} else {
+				szyb->przepustowosc++;
+			}
+			*nowa_przepustowosc = szyb->przepustowosc;
+		}
 		wynik = odswiez_blokady_szybow(stan);
 	}
 	if (odblokuj_stan(id) == -1) {

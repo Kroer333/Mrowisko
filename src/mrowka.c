@@ -46,15 +46,22 @@ static int wykonaj_wyladunek(int identyfikator) {
 
 static int przejdz_szyb(int identyfikator, StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
 	char komunikat[128];
+	int nowa_przepustowosc;
 	snprintf(komunikat, sizeof(komunikat), "Wchodzi do szybu %d, kierunek: %s.", numer + 1, kierunek == SZYB_DO_WNETRZA ? "do wnetrza" : "na powierzchnie");
 	int wynik = zglos_zdarzenie(identyfikator, komunikat);
 	sleep(1);
-	if (zwolnij_szyb(stan, numer, kierunek) == -1) {
+	if (zwolnij_szyb(stan, numer, kierunek, &nowa_przepustowosc) == -1) {
 		return -1;
 	}
 	snprintf(komunikat, sizeof(komunikat), "Opuszcza szyb %d.", numer + 1);
 	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
-		return -1;
+		wynik = -1;
+	}
+	if (nowa_przepustowosc > 0) {
+		snprintf(komunikat, sizeof(komunikat), "Nowa przepustowosc szybu %d: %d.", numer + 1, nowa_przepustowosc);
+		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+			wynik = -1;
+		}
 	}
 	return wynik;
 }

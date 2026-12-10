@@ -127,6 +127,35 @@ static int test_pierwszenstwa_wyjscia(void) {
 	return wynik;
 }
 
+static int test_dynamicznej_przepustowosci(void) {
+	StanMrowiska stan = {0};
+	int wynik = 0;
+	int nowa_przepustowosc;
+	int oczekiwane[] = {3, 1, 2};
+
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		stan.szyby[i].otwarty = 1;
+		stan.szyby[i].przepustowosc = POCZATKOWA_PRZEPUSTOWOSC_SZYBU;
+		stan.szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+	if (utworz_semafory(&stan.id_semaforow) == -1) {
+		return -1;
+	}
+	for (int i = 0; i < 3; i++) {
+		if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 0 ||
+			zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &nowa_przepustowosc) != 0 ||
+			nowa_przepustowosc != oczekiwane[i] ||
+			stan.szyby[0].przepustowosc != oczekiwane[i]) {
+			wynik = -1;
+			break;
+		}
+	}
+	if (usun_semafory(stan.id_semaforow) == -1) {
+		wynik = -1;
+	}
+	return wynik;
+}
+
 int main(void) {
 	StanSzybu szyb = {
 		.otwarty = 1,
@@ -176,6 +205,11 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 	printf("[TEST] Pierwszenstwo wyjscia dziala poprawnie.\n");
+	if (test_dynamicznej_przepustowosci() == -1) {
+		fprintf(stderr, "[TEST] Blad dynamicznej przepustowosci.\n");
+		return EXIT_FAILURE;
+	}
+	printf("[TEST] Dynamiczna przepustowosc dziala poprawnie.\n");
 
 	return EXIT_SUCCESS;
 }
