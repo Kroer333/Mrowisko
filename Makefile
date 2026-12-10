@@ -18,7 +18,16 @@ bin/test_szyby: tests/test_szyby.c src/szyby.c src/semafory.c include/szyby.h in
 test-szyby: bin/test_szyby
 	./bin/test_szyby
 
+bin/test_wspolbieznosci: tests/test_wspolbieznosci.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c include/pamiec.h include/semafory.h include/spichlerz.h include/szyby.h include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) tests/test_wspolbieznosci.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c -o bin/test_wspolbieznosci
+
+test-wspolbieznosci: bin/test_wspolbieznosci
+	./bin/test_wspolbieznosci
+
+test: test-szyby test-wspolbieznosci
+
 clean:
 	rm -rf bin
 
-.PHONY: all clean test-szyby
+.PHONY: all clean test-szyby test-wspolbieznosci test

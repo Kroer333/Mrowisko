@@ -33,7 +33,7 @@ make clean
 Program aktualnie uruchamiany jest z głównego katalogu projektu.
 
 ```bash
-./bin/main [M] [K]
+./bin/main [M] [K] [--verbose]
 ```
 
 Parametry:
@@ -42,6 +42,8 @@ Parametry:
 |----------|------|------------------|
 | M | Początkowa liczba robotnic | 3 |
 | K | Początkowa pojemność spichlerza | 1 |
+
+Opcjonalny parametr `--verbose` włącza wyświetlanie szczegółowych komunikatów robotnic w terminalu. Domyślnie wyświetlane są informacje o rozpoczęciu i zakończeniu symulacji oraz błędy. Wszystkie zdarzenia są nadal zapisywane w pliku logów.
 
 Obowiązuje warunek K < M/2.
 
@@ -71,6 +73,34 @@ Przykładowe uruchomienie:
 - Synchronizacja dostępu do wspólnego stanu za pomocą semaforów.
 - Kontrola maksymalnej liczby robotnic przebywających w spichlerzu.
 - Blokujące oczekiwanie na wolne miejsce bez aktywnego oczekiwania.
+- Kontrolowane zakończenie pracy robotnicy po przekroczeniu czasu oczekiwania Tc.
+- Obsługa trzech dwukierunkowych szybów transportowych.
+- Kontrola kierunku ruchu i przepustowości szybów.
+- Dynamiczna zmiana przepustowości szybów po ich opróżnieniu.
+- Arbitraż wyboru najmniej zajętego dostępnego szybu.
+- Jednoczesna rezerwacja szybu i miejsca w spichlerzu.
+- Pierwszeństwo robotnic opuszczających spichlerz.
+- Domyślny i szczegółowy tryb wyświetlania komunikatów.
+
+## Testy
+
+Kod źródłowy testów znajduje się w katalogu `tests/`.
+
+Uruchomienie wszystkich testów:
+
+```bash
+make test
+```
+
+Uruchomienie poszczególnych zestawów:
+
+```bash
+make test-szyby
+make test-wspolbieznosci
+```
+
+Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
+
 
 ## Logi
 
