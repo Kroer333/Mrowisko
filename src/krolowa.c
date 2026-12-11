@@ -7,6 +7,8 @@
 #include "semafory.h"
 #include "logi.h"
 
+#define CZAS_INKUBACJI 3
+
 static int zglos_zdarzenie(StanMrowiska *stan, const char *komunikat) {
 	char wpis[256];
 	int dlugosc = snprintf(wpis, sizeof(wpis), "[KROLOWA] %s\n", komunikat);
@@ -18,6 +20,34 @@ static int zglos_zdarzenie(StanMrowiska *stan, const char *komunikat) {
 		printf("%s", wpis);
 	}
 	return zapisz_log(wpis);
+}
+
+static int wykonaj_inkubacje(StanMrowiska *stan) {
+	char komunikat[128];
+	if (zablokuj_stan(stan->id_semaforow) == -1) {
+		return -1;
+	}
+	int pojemnosc = stan->K_aktualne;
+	if (odblokuj_stan(stan->id_semaforow) == -1) {
+		return -1;
+	}
+	snprintf(komunikat, sizeof(komunikat), "Rozpoczyna cykl inkubacji. Aktualna pojemnosc gniazda: %d.", pojemnosc);
+	return zglos_zdarzenie(stan, komunikat);
+}
+
+static int pracuj_krolowa(StanMrowiska *stan) {
+	while (1) {
+		int wynik = oczekuj_na_koniec_krolowej(stan->id_semaforow, CZAS_INKUBACJI);
+		if (wynik == -1) {
+			return -1;
+		}
+		if (wynik == 0) {
+			return 0;
+		}
+		if (wykonaj_inkubacje(stan) == -1) {
+			return -1;
+		}
+	}
 }
 
 int main(int argc, char *argv[]) {
@@ -40,7 +70,7 @@ int main(int argc, char *argv[]) {
 	if (zglos_zdarzenie(stan, "Rozpoczela prace.") == -1) {
 		wynik = EXIT_FAILURE;
 	}
-	if (wynik == EXIT_SUCCESS && oczekuj_na_koniec_krolowej(stan->id_semaforow) == -1) {
+	if (wynik == EXIT_SUCCESS && pracuj_krolowa(stan) == -1) {
 		wynik = EXIT_FAILURE;
 	}
 	if (zglos_zdarzenie(stan, "Zakonczyla prace.") == -1) {

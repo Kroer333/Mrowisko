@@ -69,12 +69,7 @@ int odblokuj_stan(int id) {
 	return wykonaj_operacje(id, 1);
 }
 
-int zablokuj_stan_gdy_wolne(int id, int Tc) {
-	struct sembuf operacje[3] = {
-		{.sem_num = 1, .sem_op = 0, .sem_flg = 0},
-		{.sem_num = 2, .sem_op = 0, .sem_flg = 0},
-		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
-	};
+static int oczekuj_z_limitem(int id, struct sembuf *operacje, size_t liczba, int czas) {
 	struct timespec koniec;
 	struct timespec teraz;
 	struct timespec pozostalo;
@@ -82,7 +77,7 @@ int zablokuj_stan_gdy_wolne(int id, int Tc) {
 		perror("clock_gettime");
 		return -1;
 	}
-	koniec.tv_sec += Tc;
+	koniec.tv_sec += czas;
 	while (1) {
 		if (clock_gettime(CLOCK_MONOTONIC, &teraz) == -1) {
 			perror("clock_gettime");
@@ -94,11 +89,10 @@ int zablokuj_stan_gdy_wolne(int id, int Tc) {
 			pozostalo.tv_sec--;
 			pozostalo.tv_nsec += 1000000000L;
 		}
-		if (pozostalo.tv_sec < 0 ||
-			(pozostalo.tv_sec == 0 && pozostalo.tv_nsec == 0)) {
+		if (pozostalo.tv_sec < 0 || (pozostalo.tv_sec == 0 && pozostalo.tv_nsec == 0)) {
 			return 1;
 		}
-		if (semtimedop(id, operacje, 3, &pozostalo) == 0) {
+		if (semtimedop(id, operacje, liczba, &pozostalo) == 0) {
 			return 0;
 		}
 		if (errno == EAGAIN) {
@@ -109,6 +103,15 @@ int zablokuj_stan_gdy_wolne(int id, int Tc) {
 			return -1;
 		}
 	}
+}
+
+int zablokuj_stan_gdy_wolne(int id, int Tc) {
+	struct sembuf operacje[3] = {
+		{.sem_num = 1, .sem_op = 0, .sem_flg = 0},
+		{.sem_num = 2, .sem_op = 0, .sem_flg = 0},
+		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
+	};
+	return oczekuj_z_limitem(id, operacje, 3, Tc);
 }
 
 int ustaw_blokade_wejscia(int id, int wartosc) {
@@ -152,17 +155,9 @@ int ustaw_blokady_szybow(int id, int wejscie, int wyjscie) {
 	return 0;
 }
 
-int oczekuj_na_koniec_krolowej(int id) {
+int oczekuj_na_koniec_krolowej(int id, int Tink) {
 	struct sembuf operacja = {.sem_num = 4, .sem_op = 0, .sem_flg = 0};
-	int wynik;
-	do {
-		wynik = semop(id, &operacja, 1);
-	} while (wynik == -1 && errno == EINTR);
-	if (wynik == -1) {
-		perror("semop");
-		return -1;
-	}
-	return 0;
+	return oczekuj_z_limitem(id, &operacja, 1, Tink);
 }
 
 int zakoncz_krolowa(int id) {
