@@ -127,19 +127,16 @@ int policz_zadania_uzytkownika(uintmax_t *liczba) {
 	return wynik;
 }
 
-int sprawdz_dostepnosc_procesow(int M, rlim_t limit, uintmax_t zajete) {
+int sprawdz_dostepnosc_procesow(uintmax_t wymagane, rlim_t limit, uintmax_t zajete) {
 	if (limit == RLIM_INFINITY) {
 		return 0;
 	}
 	uintmax_t dostepne = 0;
-
 	if ((uintmax_t)limit > zajete) {
 		dostepne = (uintmax_t)limit - zajete;
 	}
-	if ((uintmax_t)M > dostepne) {
-		fprintf(stderr,
-			"[ZASOBY] Za malo wolnych miejsc: wymagane %d, dostepne %ju.\n",
-			M, dostepne);
+	if (wymagane > dostepne) {
+		fprintf(stderr, "[ZASOBY] Za malo wolnych miejsc: wymagane %ju, dostepne %ju.\n", wymagane, dostepne);
 		return -1;
 	}
 	return 0;

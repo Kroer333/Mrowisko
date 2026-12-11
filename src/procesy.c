@@ -4,6 +4,9 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <errno.h>
+#include <signal.h>
+
+#include "semafory.h"
 #include "procesy.h"
 
 int utworz_robotnice(int M, int id_pamieci) {
@@ -30,9 +33,38 @@ int utworz_robotnice(int M, int id_pamieci) {
 	return utworzone;
 }
 
-int oczekuj_na_robotnice(int utworzone, int tryb_szczegolowy) {
+pid_t utworz_krolowa(int id_pamieci) {
+	char pamiec[16];
+	snprintf(pamiec, sizeof(pamiec), "%d", id_pamieci);
+	fflush(stdout);
+	pid_t pid = fork();
+	if (pid == -1) {
+		perror("fork");
+		return -1;
+	}
+	if (pid == 0) {
+		execl("./bin/krolowa", "krolowa", pamiec, (char *)NULL);
+		perror("execl");
+		_exit(EXIT_FAILURE);
+	}
+	return pid;
+}
+
+int oczekuj_na_procesy(int utworzone, pid_t krolowa, int id_semaforow, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
-	for (int i = 0; i < utworzone; i++) {
+	int koniec_krolowej = 0;
+
+	while (utworzone > 0 || krolowa > 0) {
+		if (utworzone == 0 && krolowa > 0 && !koniec_krolowej) {
+			koniec_krolowej = 1;
+			if (zakoncz_krolowa(id_semaforow) == -1) {
+				wynik = EXIT_FAILURE;
+				if (kill(krolowa, SIGTERM) == -1 && errno != ESRCH) {
+					perror("kill");
+					return EXIT_FAILURE;
+				}
+			}
+		}
 		int status;
 		pid_t pid;
 		do {
@@ -42,16 +74,22 @@ int oczekuj_na_robotnice(int utworzone, int tryb_szczegolowy) {
 			perror("wait");
 			return EXIT_FAILURE;
 		}
+		const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
+		if (pid == krolowa) {
+			krolowa = 0;
+		} else {
+			utworzone--;
+		}
 		if (WIFEXITED(status)) {
 			int kod = WEXITSTATUS(status);
 			if (kod != EXIT_SUCCESS) {
-				fprintf(stderr, "[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n", (int)pid, kod);
+				fprintf(stderr, "[MAIN] %s %d zakonczyla prace z kodem %d.\n", nazwa, (int)pid, kod);
 				wynik = EXIT_FAILURE;
 			} else if (tryb_szczegolowy) {
-				printf("[MAIN] Mrowka %d zakonczyla prace z kodem %d.\n", (int)pid, kod);
+				printf("[MAIN] %s %d zakonczyla prace z kodem %d.\n", nazwa, (int)pid, kod);
 			}
 		} else if (WIFSIGNALED(status)) {
-			fprintf(stderr, "[MAIN] Mrowka %d zostala zakonczona sygnalem %d.\n", (int)pid, WTERMSIG(status));
+			fprintf(stderr, "[MAIN] %s %d zostala zakonczona sygnalem %d.\n", nazwa, (int)pid, WTERMSIG(status));
 			wynik = EXIT_FAILURE;
 		}
 	}

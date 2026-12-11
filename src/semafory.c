@@ -18,14 +18,14 @@ union semun {
 #endif
 
 int utworz_semafory(int *id) {
-	*id = semget(IPC_PRIVATE, 4, IPC_CREAT | 0600);
+	*id = semget(IPC_PRIVATE, 5, IPC_CREAT | 0600);
 	if (*id == -1) {
 		perror("semget");
 		return -1;
 	}
 	union semun argument;
 	argument.val = 1;
-	if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 2, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 3, SETVAL, (union semun){.val = 0}) == -1) {
+		if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 2, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 3, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 4, SETVAL, argument) == -1) {
 		perror("semctl");
 
 		if (semctl(*id, 0, IPC_RMID) == -1) {
@@ -146,6 +146,29 @@ int ustaw_blokady_szybow(int id, int wejscie, int wyjscie) {
 	}
 	argument.val = wyjscie;
 	if (semctl(id, 3, SETVAL, argument) == -1) {
+		perror("semctl");
+		return -1;
+	}
+	return 0;
+}
+
+int oczekuj_na_koniec_krolowej(int id) {
+	struct sembuf operacja = {.sem_num = 4, .sem_op = 0, .sem_flg = 0};
+	int wynik;
+	do {
+		wynik = semop(id, &operacja, 1);
+	} while (wynik == -1 && errno == EINTR);
+	if (wynik == -1) {
+		perror("semop");
+		return -1;
+	}
+	return 0;
+}
+
+int zakoncz_krolowa(int id) {
+	union semun argument;
+	argument.val = 0;
+	if (semctl(id, 4, SETVAL, argument) == -1) {
 		perror("semctl");
 		return -1;
 	}

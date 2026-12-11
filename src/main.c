@@ -39,7 +39,7 @@ int main(int argc, char *argv[]) {
 		printf("[ZASOBY] Szacowane wolne miejsca: %ju\n",
 			dostepne);
 	}
-	if (sprawdz_dostepnosc_procesow(M, limit_procesow, zajete) == -1) {
+	if (sprawdz_dostepnosc_procesow((uintmax_t)M + 1, limit_procesow, zajete) == -1) {
 		return EXIT_FAILURE;
 	}
 
@@ -78,12 +78,20 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 
+	pid_t krolowa = utworz_krolowa(id_pamieci);
+	if (krolowa == -1) {
+		usun_semafory(id_semaforow);
+		zwolnij_pamiec(id_pamieci, stan);
+		return EXIT_FAILURE;
+	}
+	printf("[MAIN] Utworzono krolowa. PID: %d\n", (int)krolowa);
+
 	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci);
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
 	}
-	if (oczekuj_na_robotnice(utworzone, tryb_szczegolowy) != EXIT_SUCCESS) {
+	if (oczekuj_na_procesy(utworzone, krolowa, id_semaforow, tryb_szczegolowy) != EXIT_SUCCESS) {
 		wynik = EXIT_FAILURE;
 	}
 

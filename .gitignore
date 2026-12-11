@@ -60,3 +60,4 @@ bin/
 logs/
 *.log
 *.o
+.vscode/

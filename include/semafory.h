@@ -9,5 +9,7 @@ int zablokuj_stan_gdy_wolne(int id, int Tc);
 int ustaw_blokade_wejscia(int id, int wartosc);
 int zablokuj_stan_gdy_wyjscie(int id);
 int ustaw_blokady_szybow(int id, int wejscie, int wyjscie);
+int oczekuj_na_koniec_krolowej(int id);
+int zakoncz_krolowa(int id);
 
 #endif
