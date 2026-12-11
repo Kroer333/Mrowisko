@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
 	}
-	if (oczekuj_na_procesy(utworzone, krolowa, id_semaforow, tryb_szczegolowy) != EXIT_SUCCESS) {
+	if (oczekuj_na_procesy(utworzone, krolowa, stan, tryb_szczegolowy) != EXIT_SUCCESS) {
 		wynik = EXIT_FAILURE;
 	}
 
@@ -103,6 +103,12 @@ int main(int argc, char *argv[]) {
 			fprintf(stderr, "[SZYB %d] Nie zostal poprawnie oprozniony.\n", i + 1);
 			wynik = EXIT_FAILURE;
 		}
+	}
+
+	printf("[MAIN] Koncowa populacja robotnic: %d\n", stan->liczba_robotnic);
+	if (stan->liczba_robotnic != 0) {
+		fprintf(stderr, "[MAIN] Niezerowy licznik robotnic.\n");
+		wynik = EXIT_FAILURE;
 	}
 
 	if (stan->liczba_w_spichlerzu != 0) {

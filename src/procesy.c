@@ -50,10 +50,24 @@ pid_t utworz_krolowa(int id_pamieci) {
 	return pid;
 }
 
-int oczekuj_na_procesy(int utworzone, pid_t krolowa, int id_semaforow, int tryb_szczegolowy) {
+static int aktualizuj_populacje(StanMrowiska *stan, int liczba) {
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	stan->liczba_robotnic = liczba;
+	stan->start_robotnic_zakonczony = 1;
+	return odblokuj_stan(id);
+}
+
+int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
 	int koniec_krolowej = 0;
+	int id_semaforow = stan->id_semaforow;
 
+	if (aktualizuj_populacje(stan, utworzone) == -1) {
+		wynik = EXIT_FAILURE;
+	}
 	while (utworzone > 0 || krolowa > 0) {
 		if (utworzone == 0 && krolowa > 0 && !koniec_krolowej) {
 			koniec_krolowej = 1;
@@ -79,6 +93,9 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, int id_semaforow, int tryb_
 			krolowa = 0;
 		} else {
 			utworzone--;
+			if (aktualizuj_populacje(stan, utworzone) == -1) {
+				wynik = EXIT_FAILURE;
+			}
 		}
 		if (WIFEXITED(status)) {
 			int kod = WEXITSTATUS(status);

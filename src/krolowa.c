@@ -28,10 +28,15 @@ static int wykonaj_inkubacje(StanMrowiska *stan) {
 		return -1;
 	}
 	int pojemnosc = stan->K_aktualne;
+	int populacja = stan->liczba_robotnic;
+	int gotowe = stan->start_robotnic_zakonczony;
 	if (odblokuj_stan(stan->id_semaforow) == -1) {
 		return -1;
 	}
-	snprintf(komunikat, sizeof(komunikat), "Rozpoczyna cykl inkubacji. Aktualna pojemnosc gniazda: %d.", pojemnosc);
+	if (!gotowe) {
+		return 0;
+	}
+	snprintf(komunikat, sizeof(komunikat), "Cykl inkubacji. Populacja: %d, pojemnosc gniazda: %d.", populacja, pojemnosc);
 	return zglos_zdarzenie(stan, komunikat);
 }
 
