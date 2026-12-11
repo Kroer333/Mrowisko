@@ -22,6 +22,7 @@ typedef struct {
 typedef struct {
 	int M_poczatkowe;
 	int liczba_robotnic;
+		int liczba_larw;
 	int start_robotnic_zakonczony;
 	int K_poczatkowe;
 	int K_aktualne;

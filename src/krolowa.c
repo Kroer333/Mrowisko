@@ -6,6 +6,7 @@
 #include "pamiec.h"
 #include "semafory.h"
 #include "logi.h"
+#include "rozrod.h"
 
 #define CZAS_INKUBACJI 3
 
@@ -23,12 +24,13 @@ static int zglos_zdarzenie(StanMrowiska *stan, const char *komunikat) {
 }
 
 static int wykonaj_inkubacje(StanMrowiska *stan) {
-	char komunikat[128];
+	char komunikat[256];
 	if (zablokuj_stan(stan->id_semaforow) == -1) {
 		return -1;
 	}
-	int pojemnosc = stan->K_aktualne;
 	int populacja = stan->liczba_robotnic;
+	int pojemnosc = stan->K_aktualne;
+	int wolne = wolne_miejsca_legowe(stan);
 	int gotowe = stan->start_robotnic_zakonczony;
 	if (odblokuj_stan(stan->id_semaforow) == -1) {
 		return -1;
@@ -36,8 +38,14 @@ static int wykonaj_inkubacje(StanMrowiska *stan) {
 	if (!gotowe) {
 		return 0;
 	}
-	snprintf(komunikat, sizeof(komunikat), "Cykl inkubacji. Populacja: %d, pojemnosc gniazda: %d.", populacja, pojemnosc);
-	return zglos_zdarzenie(stan, komunikat);
+	snprintf(komunikat, sizeof(komunikat), "Cykl inkubacji. Populacja: %d, pojemnosc: %d, wolne miejsca legowe: %d.", populacja, pojemnosc, wolne);
+	if (zglos_zdarzenie(stan, komunikat) == -1) {
+		return -1;
+	}
+	if (wolne == 0) {
+		return zglos_zdarzenie(stan, "Brak miejsca na nowe pokolenie.");
+	}
+	return zglos_zdarzenie(stan, "Mozliwa inkubacja nowego pokolenia.");
 }
 
 static int pracuj_krolowa(StanMrowiska *stan) {

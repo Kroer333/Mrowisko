@@ -22,6 +22,7 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	*stan = adres;
 	(*stan)->M_poczatkowe = M;
 	(*stan)->liczba_robotnic = 0;
+	(*stan)->liczba_larw = 0;
 	(*stan)->start_robotnic_zakonczony = 0;
 	(*stan)->K_poczatkowe = K;
 	(*stan)->K_aktualne = K;

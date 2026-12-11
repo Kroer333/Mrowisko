@@ -11,9 +11,9 @@ bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c 
 	mkdir -p bin
 	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c -o bin/mrowka
 
-bin/krolowa: src/krolowa.c src/pamiec.c src/semafory.c src/logi.c include/pamiec.h include/semafory.h include/logi.h include/stan.h
+bin/krolowa: src/krolowa.c src/pamiec.c src/semafory.c src/logi.c src/rozrod.c include/pamiec.h include/semafory.h include/logi.h include/stan.h include/rozrod.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/krolowa.c src/pamiec.c src/semafory.c src/logi.c -o bin/krolowa
+	$(CC) $(CFLAGS) src/krolowa.c src/pamiec.c src/semafory.c src/logi.c src/rozrod.c -o bin/krolowa
 
 bin/test_szyby: tests/test_szyby.c src/szyby.c src/semafory.c include/szyby.h include/stan.h include/semafory.h
 	mkdir -p bin
@@ -29,9 +29,16 @@ bin/test_wspolbieznosci: tests/test_wspolbieznosci.c src/pamiec.c src/semafory.c
 test-wspolbieznosci: bin/test_wspolbieznosci
 	./bin/test_wspolbieznosci
 
-test: test-szyby test-wspolbieznosci
+bin/test_rozrodu: tests/test_rozrodu.c src/rozrod.c include/rozrod.h include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) tests/test_rozrodu.c src/rozrod.c -o bin/test_rozrodu
+
+test-rozrodu: bin/test_rozrodu
+	./bin/test_rozrodu
+
+test: test-szyby test-wspolbieznosci test-rozrodu
 
 clean:
 	rm -rf bin
 
-.PHONY: all clean test-szyby test-wspolbieznosci test
+.PHONY: all clean test-szyby test-wspolbieznosci test-rozrodu test
