@@ -3,42 +3,123 @@ CFLAGS = -Wall -Wextra -std=gnu11 -g -Iinclude
 
 all: bin/main bin/mrowka bin/krolowa
 
-bin/main: src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c include/procesy.h include/parametry.h include/zasoby.h include/logi.h include/stan.h include/pamiec.h include/semafory.h
+#program glowny
+bin/main: \
+	src/main.c \
+	src/procesy.c \
+	src/parametry.c \
+	src/zasoby.c \
+	src/logi.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/kolejki.c \
+	include/procesy.h \
+	include/parametry.h \
+	include/zasoby.h \
+	include/logi.h \
+	include/stan.h \
+	include/pamiec.h \
+	include/semafory.h \
+	include/kolejki.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/main.c src/procesy.c src/parametry.c src/zasoby.c src/logi.c src/pamiec.c src/semafory.c -o bin/main
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-bin/mrowka: src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c include/parametry.h include/logi.h include/pamiec.h include/stan.h include/semafory.h include/spichlerz.h include/szyby.h
+#robotnica
+bin/mrowka: \
+	src/mrowka.c \
+	src/parametry.c \
+	src/logi.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	include/parametry.h \
+	include/logi.h \
+	include/pamiec.h \
+	include/stan.h \
+	include/semafory.h \
+	include/spichlerz.h \
+	include/szyby.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/mrowka.c src/parametry.c src/logi.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c -o bin/mrowka
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-bin/krolowa: src/krolowa.c src/pamiec.c src/semafory.c src/logi.c src/rozrod.c include/pamiec.h include/semafory.h include/logi.h include/stan.h include/rozrod.h
+#krolowa
+bin/krolowa: \
+	src/krolowa.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/logi.c \
+	src/rozrod.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/logi.h \
+	include/stan.h \
+	include/rozrod.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) src/krolowa.c src/pamiec.c src/semafory.c src/logi.c src/rozrod.c -o bin/krolowa
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-bin/test_szyby: tests/test_szyby.c src/szyby.c src/semafory.c include/szyby.h include/stan.h include/semafory.h
+#testy szybow
+
+bin/test_szyby: \
+	tests/test_szyby.c \
+	src/szyby.c \
+	src/semafory.c \
+	include/szyby.h \
+	include/stan.h \
+	include/semafory.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) tests/test_szyby.c src/szyby.c src/semafory.c -o bin/test_szyby
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
 test-szyby: bin/test_szyby
 	./bin/test_szyby
 
-bin/test_wspolbieznosci: tests/test_wspolbieznosci.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c include/pamiec.h include/semafory.h include/spichlerz.h include/szyby.h include/stan.h
+#testy wspolbieznosci
+bin/test_wspolbieznosci: \
+	tests/test_wspolbieznosci.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/spichlerz.h \
+	include/szyby.h \
+	include/stan.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) tests/test_wspolbieznosci.c src/pamiec.c src/semafory.c src/spichlerz.c src/szyby.c -o bin/test_wspolbieznosci
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
 test-wspolbieznosci: bin/test_wspolbieznosci
 	./bin/test_wspolbieznosci
 
-bin/test_rozrodu: tests/test_rozrodu.c src/rozrod.c include/rozrod.h include/stan.h
+#testy rozrodu
+bin/test_rozrodu: \
+	tests/test_rozrodu.c \
+	src/rozrod.c \
+	include/rozrod.h \
+	include/stan.h
 	mkdir -p bin
-	$(CC) $(CFLAGS) tests/test_rozrodu.c src/rozrod.c -o bin/test_rozrodu
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
 test-rozrodu: bin/test_rozrodu
 	./bin/test_rozrodu
 
-test: test-szyby test-wspolbieznosci test-rozrodu
+#testy kolejek
+
+bin/test_kolejki: \
+	tests/test_kolejki.c \
+	src/kolejki.c \
+	include/kolejki.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-kolejki: bin/test_kolejki
+	./bin/test_kolejki
+
+
+#uruchomienie wszystkich testow
+test: test-szyby test-wspolbieznosci test-rozrodu test-kolejki
 
 clean:
 	rm -rf bin
 
-.PHONY: all clean test-szyby test-wspolbieznosci test-rozrodu test
+.PHONY: all clean test test-szyby test-wspolbieznosci test-rozrodu test-kolejki

@@ -9,6 +9,7 @@
 #include "stan.h"
 #include "pamiec.h"
 #include "semafory.h"
+#include "kolejki.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -78,12 +79,14 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	pid_t krolowa = utworz_krolowa(id_pamieci);
-	if (krolowa == -1) {
+	if (utworz_kolejke(&stan->id_kolejki) == -1) {
 		usun_semafory(id_semaforow);
 		zwolnij_pamiec(id_pamieci, stan);
 		return EXIT_FAILURE;
 	}
+	printf("[KOLEJKA] Utworzono kolejke o ID: %d\n", stan->id_kolejki);
+
+	pid_t krolowa = utworz_krolowa(id_pamieci);
 	printf("[MAIN] Utworzono krolowa. PID: %d\n", (int)krolowa);
 
 	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci);
@@ -125,6 +128,12 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Zakonczono symulacje.\n");
 	if (zapisz_log("[MAIN] Zakonczono symulacje.\n") == -1) {
 		wynik = EXIT_FAILURE;
+	}
+
+	if (usun_kolejke(stan->id_kolejki) == -1) {
+		wynik = EXIT_FAILURE;
+	} else {
+		printf("[KOLEJKA] Usunieto kolejke komunikatow.\n");
 	}
 
 	if (usun_semafory(id_semaforow) == -1) {

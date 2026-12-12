@@ -28,6 +28,7 @@ typedef struct {
 	int K_aktualne;
 	int liczba_w_spichlerzu;
 	int id_semaforow;
+	int id_kolejki;
 	int oczekujace_na_wyjscie;
 	int tryb_szczegolowy;
 	StanSzybu szyby[LICZBA_SZYBOW];
