@@ -56,6 +56,7 @@ Przykładowe uruchomienie:
 ./bin/main 10 3
 ```
 
+Symulacja może działać bezterminowo dzięki reprodukcji populacji. W celu kontrolowanego zakończenia działania należy użyć Ctrl+C lub wysłać sygnał SIGTERM do procesu głównego. Następuje wtedy zatrzymanie reprodukcji, oczekiwanie na zakończenie robotnic oraz zwolnienie zasobów IPC.
 
 ## Aktualnie zaimplementowane funkcjonalności
 
@@ -81,6 +82,21 @@ Przykładowe uruchomienie:
 - Jednoczesna rezerwacja szybu i miejsca w spichlerzu.
 - Pierwszeństwo robotnic opuszczających spichlerz.
 - Domyślny i szczegółowy tryb wyświetlania komunikatów.
+- Osobny proces reprezentujący królową.
+- Cykliczna inkubacja nowych robotnic w odstępach czasu Tink.
+- Monitorowanie aktualnej populacji robotnic.
+- Kontrola dostępności miejsc w komorze lęgowej.
+- Komunikacja królowej z procesem głównym za pomocą kolejki komunikatów System V.
+- Dynamiczne tworzenie nowych procesów robotnic podczas symulacji.
+- Ponowna kontrola dostępności zasobów systemowych przed wylęgiem robotnicy.
+- Obsługa zdarzeń procesów potomnych za pomocą sygnałów.
+- Kontrolowane zatrzymanie reprodukcji i zakończenie symulacji.
+
+## Reprodukcja populacji
+
+Królowa inicjuje inkubację jednej larwy co 3 sekundy, jeżeli dostępne jest miejsce w komorze lęgowej. Pojemność komory lęgowej zależy od aktualnej pojemności mrowiska.
+Przyjęto, że początkowa populacja M może przekraczać limit reprodukcji. Wylęg nowych robotnic jest możliwy wyłącznie wtedy, gdy nie spowoduje przekroczenia dwukrotności początkowego K.
+Królowa przekazuje żądania reprodukcji do procesu głównego za pomocą kolejki komunikatów. Proces główny odpowiada za tworzenie robotnic i nadzorowanie ich zakończenia.
 
 ## Testy
 
@@ -97,10 +113,14 @@ Uruchomienie poszczególnych zestawów:
 ```bash
 make test-szyby
 make test-wspolbieznosci
+make test-rozrodu
+make test-kolejki
+make test-reprodukcji
 ```
 
 Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
-
+Testy obejmują również kontrolę pojemności komory lęgowej, komunikację przez kolejkę, dynamiczną reprodukcję, kontrolowane zakończenie symulacji oraz zwalnianie zasobów IPC.
+Test integracyjny reprodukcji uruchamia symulację w osobnym katalogu tymczasowym i automatycznie kończy ją po wykryciu aktywności nowej robotnicy.
 
 ## Logi
 

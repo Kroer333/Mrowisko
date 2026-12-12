@@ -119,11 +119,26 @@ bin/test_kolejki: \
 test-kolejki: bin/test_kolejki
 	./bin/test_kolejki
 
+test-reprodukcji: all
+	bash tests/test_reprodukcji.sh
 
 #uruchomienie wszystkich testow
-test: test-szyby test-wspolbieznosci test-rozrodu test-kolejki
+test: \
+	test-szyby \
+	test-wspolbieznosci \
+	test-rozrodu \
+	test-kolejki \
+	test-reprodukcji
 
 clean:
 	rm -rf bin
 
-.PHONY: all clean test test-szyby test-wspolbieznosci test-rozrodu test-kolejki
+.PHONY: \
+	all \
+	clean \
+	test \
+	test-szyby \
+	test-wspolbieznosci \
+	test-rozrodu \
+	test-kolejki \
+	test-reprodukcji
