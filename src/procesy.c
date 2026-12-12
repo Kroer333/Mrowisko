@@ -5,28 +5,78 @@
 #include <sys/wait.h>
 #include <errno.h>
 #include <signal.h>
+#include <limits.h>
 
 #include "semafory.h"
 #include "procesy.h"
+#include "kolejki.h"
+#include "rozrod.h"
+#include "zasoby.h"
+#include "logi.h"
+
+static sigset_t maska_glowna;
+static sigset_t maska_potomka;
+
+static void obsluz_sygnal(int sygnal) {
+	(void)sygnal;
+}
+
+int przygotuj_sygnaly_procesow(void) {
+	if (sigemptyset(&maska_glowna) == -1 || sigaddset(&maska_glowna, SIGCHLD) == -1 || sigaddset(&maska_glowna, SYGNAL_ROZRODU) == -1 || sigaddset(&maska_glowna, SIGINT) == -1 || sigaddset(&maska_glowna, SIGTERM) == -1) {
+		perror("sigset");
+		return -1;
+	}
+	if (sigprocmask(SIG_BLOCK, &maska_glowna, &maska_potomka) == -1) {
+		perror("sigprocmask");
+		return -1;
+	}
+	if (sigaddset(&maska_potomka, SIGINT) == -1) {
+		perror("sigaddset");
+		return -1;
+	}
+	struct sigaction akcja = {0};
+	akcja.sa_handler = obsluz_sygnal;
+	akcja.sa_flags = SA_NOCLDSTOP;
+	if (sigemptyset(&akcja.sa_mask) == -1 || sigaction(SIGCHLD, &akcja, NULL) == -1 || sigaction(SIGINT, &akcja, NULL) == -1 || sigaction(SIGTERM, &akcja, NULL) == -1) {
+		perror("sigaction");
+		return -1;
+	}
+	return 0;
+}
+
+static void przywroc_maske_potomka(void) {
+	if (sigprocmask(SIG_SETMASK, &maska_potomka, NULL) == -1) {
+		perror("sigprocmask");
+		_exit(EXIT_FAILURE);
+	}
+}
+
+static pid_t utworz_robotnice_pojedyncza(int numer, int id_pamieci) {
+	char identyfikator[16];
+	char pamiec[16];
+	snprintf(identyfikator, sizeof(identyfikator), "%d", numer);
+	snprintf(pamiec, sizeof(pamiec), "%d", id_pamieci);
+
+	pid_t pid = fork();
+	if (pid == -1) {
+		perror("fork");
+		return -1;
+	}
+	if (pid == 0) {
+		przywroc_maske_potomka();
+		execl("./bin/mrowka", "mrowka", identyfikator, "--pamiec", pamiec, (char *)NULL);
+		perror("execl");
+		_exit(EXIT_FAILURE);
+	}
+	return pid;
+}
 
 int utworz_robotnice(int M, int id_pamieci) {
 	int utworzone = 0;
-	char pamiec[16];
-	snprintf(pamiec, sizeof(pamiec), "%d", id_pamieci);
 	fflush(stdout);
 	for (int i = 0; i < M; i++) {
-		char identyfikator[16];
-		snprintf(identyfikator, sizeof(identyfikator), "%d", i + 1);
-		pid_t pid = fork();
-		if (pid == -1) {
-			perror("fork");
+		if (utworz_robotnice_pojedyncza(i + 1, id_pamieci) == -1) {
 			break;
-		}
-		if (pid == 0) {
-			execl("./bin/mrowka", "mrowka", identyfikator,
-				"--pamiec", pamiec, (char *)NULL);
-			perror("execl");
-			_exit(EXIT_FAILURE);
 		}
 		utworzone++;
 	}
@@ -43,6 +93,7 @@ pid_t utworz_krolowa(int id_pamieci) {
 		return -1;
 	}
 	if (pid == 0) {
+		przywroc_maske_potomka();
 		execl("./bin/krolowa", "krolowa", pamiec, (char *)NULL);
 		perror("execl");
 		_exit(EXIT_FAILURE);
@@ -60,18 +111,131 @@ static int aktualizuj_populacje(StanMrowiska *stan, int liczba) {
 	return odblokuj_stan(id);
 }
 
-int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int tryb_szczegolowy) {
+static int anuluj_inkubacje(StanMrowiska *stan) {
+	if (zablokuj_stan(stan->id_semaforow) == -1) {
+		return -1;
+	}
+	stan->liczba_larw = 0;
+	return odblokuj_stan(stan->id_semaforow);
+}
+
+static int obsluz_rozrod(StanMrowiska *stan, int id_pamieci, int *utworzone, long long *nastepny) {
+	int wynik = odbierz_zadanie_rozrodu(stan->id_kolejki);
+	if (wynik == 1) {
+		return 0;
+	}
+	if (wynik == -1) {
+		return -1;
+	}
+
+	rlim_t limit;
+	uintmax_t zajete;
+	if (pobierz_limit_procesow(&limit) == -1 || policz_zadania_uzytkownika(&zajete) == -1) {
+		return -1;
+	}
+	int dostepne = sprawdz_dostepnosc_procesow(1, limit, zajete) == 0;
+	int id = stan->id_semaforow;
+	fflush(stdout);
+
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	if (stan->liczba_larw != 1) {
+		fprintf(stderr, "[ROZROD] Niepoprawna rezerwacja larwy.\n");
+		odblokuj_stan(id);
+		return -1;
+	}
+	stan->liczba_larw--;
+
+	pid_t pid = -1;
+	int numer = 0;
+	if (dostepne && wolne_miejsca_legowe(stan) > 0) {
+		if (*nastepny > INT_MAX) {
+			fprintf(stderr, "[ROZROD] Wyczerpano identyfikatory robotnic.\n");
+			odblokuj_stan(id);
+			return -1;
+		}
+		numer = (int)*nastepny;
+		pid = utworz_robotnice_pojedyncza(numer, id_pamieci);
+		if (pid > 0) {
+			(*nastepny)++;
+			(*utworzone)++;
+			stan->liczba_robotnic = *utworzone;
+		}
+	}
+	int populacja = stan->liczba_robotnic;
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	if (pid == -1) {
+		return zapisz_log("[ROZROD] Anulowano wyleg robotnicy.\n");
+	}
+
+	char wpis[256];
+	snprintf(wpis, sizeof(wpis), "[ROZROD] Wyleg robotnicy %d. PID: %d. Populacja: %d.\n", numer, (int)pid, populacja);
+	if (stan->tryb_szczegolowy) {
+		printf("%s", wpis);
+	}
+	return zapisz_log(wpis);
+}
+
+int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_pamieci, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
+	int zatrzymanie = utworzone != stan->M_poczatkowe;
 	int koniec_krolowej = 0;
-	int id_semaforow = stan->id_semaforow;
+	long long nastepny = (long long)stan->M_poczatkowe + 1;
 
 	if (aktualizuj_populacje(stan, utworzone) == -1) {
 		wynik = EXIT_FAILURE;
+		zatrzymanie = 1;
 	}
+
 	while (utworzone > 0 || krolowa > 0) {
-		if (utworzone == 0 && krolowa > 0 && !koniec_krolowej) {
+		int status;
+		pid_t pid;
+
+		while (1) {
+			pid = waitpid(-1, &status, WNOHANG);
+			if (pid == 0) {
+				break;
+			}
+			if (pid == -1) {
+				if (errno == EINTR) {
+					continue;
+				}
+				if (errno == ECHILD && utworzone == 0 && krolowa == 0) {
+					break;
+				}
+				perror("waitpid");
+				return EXIT_FAILURE;
+			}
+
+			const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
+			if (pid == krolowa) {
+				krolowa = 0;
+				if (anuluj_inkubacje(stan) == -1) {
+					wynik = EXIT_FAILURE;
+				}
+			} else {
+				utworzone--;
+				if (aktualizuj_populacje(stan, utworzone) == -1) {
+					wynik = EXIT_FAILURE;
+					zatrzymanie = 1;
+				}
+			}
+
+			if (!WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS) {
+				fprintf(stderr, "[MAIN] %s %d zakonczyla prace niepoprawnie.\n", nazwa, (int)pid);
+				wynik = EXIT_FAILURE;
+				zatrzymanie = 1;
+			} else if (tryb_szczegolowy) {
+				printf("[MAIN] %s %d zakonczyla prace.\n", nazwa, (int)pid);
+			}
+		}
+
+		if (zatrzymanie && krolowa > 0 && !koniec_krolowej) {
 			koniec_krolowej = 1;
-			if (zakoncz_krolowa(id_semaforow) == -1) {
+			if (zakoncz_krolowa(stan->id_semaforow) == -1) {
 				wynik = EXIT_FAILURE;
 				if (kill(krolowa, SIGTERM) == -1 && errno != ESRCH) {
 					perror("kill");
@@ -79,35 +243,34 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int try
 				}
 			}
 		}
-		int status;
-		pid_t pid;
-		do {
-			pid = wait(&status);
-		} while (pid == -1 && errno == EINTR);
-		if (pid == -1) {
-			perror("wait");
+
+		if (utworzone == 0 && krolowa == 0) {
+			break;
+		}
+		if (!zatrzymanie && krolowa > 0) {
+			if (obsluz_rozrod(stan, id_pamieci, &utworzone, &nastepny) == -1) {
+				wynik = EXIT_FAILURE;
+				zatrzymanie = 1;
+				continue;
+			}
+		}
+
+		int sygnal = sigwaitinfo(&maska_glowna, NULL);
+		if (sygnal == -1) {
+			if (errno == EINTR) {
+				continue;
+			}
+			perror("sigwaitinfo");
 			return EXIT_FAILURE;
 		}
-		const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
-		if (pid == krolowa) {
-			krolowa = 0;
-		} else {
-			utworzone--;
-			if (aktualizuj_populacje(stan, utworzone) == -1) {
-				wynik = EXIT_FAILURE;
+		if (sygnal == SIGINT || sygnal == SIGTERM) {
+			if (!zatrzymanie) {
+				printf("[MAIN] Zatrzymywanie reprodukcji. Oczekiwanie na robotnice.\n");
+				if (zapisz_log("[MAIN] Rozpoczeto kontrolowane zatrzymanie.\n") == -1) {
+					wynik = EXIT_FAILURE;
+				}
 			}
-		}
-		if (WIFEXITED(status)) {
-			int kod = WEXITSTATUS(status);
-			if (kod != EXIT_SUCCESS) {
-				fprintf(stderr, "[MAIN] %s %d zakonczyla prace z kodem %d.\n", nazwa, (int)pid, kod);
-				wynik = EXIT_FAILURE;
-			} else if (tryb_szczegolowy) {
-				printf("[MAIN] %s %d zakonczyla prace z kodem %d.\n", nazwa, (int)pid, kod);
-			}
-		} else if (WIFSIGNALED(status)) {
-			fprintf(stderr, "[MAIN] %s %d zostala zakonczona sygnalem %d.\n", nazwa, (int)pid, WTERMSIG(status));
-			wynik = EXIT_FAILURE;
+			zatrzymanie = 1;
 		}
 	}
 	return wynik;

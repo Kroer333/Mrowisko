@@ -13,6 +13,7 @@ bin/main: \
 	src/pamiec.c \
 	src/semafory.c \
 	src/kolejki.c \
+	src/rozrod.c \
 	include/procesy.h \
 	include/parametry.h \
 	include/zasoby.h \
@@ -20,7 +21,8 @@ bin/main: \
 	include/stan.h \
 	include/pamiec.h \
 	include/semafory.h \
-	include/kolejki.h
+	include/kolejki.h \
+	include/rozrod.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
@@ -50,11 +52,13 @@ bin/krolowa: \
 	src/semafory.c \
 	src/logi.c \
 	src/rozrod.c \
+	src/kolejki.c \
 	include/pamiec.h \
 	include/semafory.h \
 	include/logi.h \
 	include/stan.h \
-	include/rozrod.h
+	include/rozrod.h \
+	include/kolejki.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 

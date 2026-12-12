@@ -1,7 +1,10 @@
 #ifndef KOLEJKI_H
 #define KOLEJKI_H
 
+#include <signal.h>
+
 #define KOMUNIKAT_ROZRODU 1L
+#define SYGNAL_ROZRODU (SIGRTMIN + 1)
 
 typedef struct {
 	long typ;

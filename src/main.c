@@ -43,6 +43,9 @@ int main(int argc, char *argv[]) {
 	if (sprawdz_dostepnosc_procesow((uintmax_t)M + 1, limit_procesow, zajete) == -1) {
 		return EXIT_FAILURE;
 	}
+	if (przygotuj_sygnaly_procesow() == -1) {
+		return EXIT_FAILURE;
+	}
 
 	int id_pamieci;
 	StanMrowiska *stan;
@@ -94,7 +97,7 @@ int main(int argc, char *argv[]) {
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
 	}
-	if (oczekuj_na_procesy(utworzone, krolowa, stan, tryb_szczegolowy) != EXIT_SUCCESS) {
+	if (oczekuj_na_procesy(utworzone, krolowa, stan, id_pamieci, tryb_szczegolowy) != EXIT_SUCCESS) {
 		wynik = EXIT_FAILURE;
 	}
 
@@ -108,6 +111,11 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
+	printf("[MAIN] Koncowa liczba larw: %d\n", stan->liczba_larw);
+	if (stan->liczba_larw != 0) {
+		fprintf(stderr, "[MAIN] Niezerowy licznik larw.\n");
+		wynik = EXIT_FAILURE;
+	}
 	printf("[MAIN] Koncowa populacja robotnic: %d\n", stan->liczba_robotnic);
 	if (stan->liczba_robotnic != 0) {
 		fprintf(stderr, "[MAIN] Niezerowy licznik robotnic.\n");
