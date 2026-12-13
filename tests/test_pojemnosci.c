@@ -31,6 +31,27 @@ static int test_rozbudowy(StanMrowiska *stan) {
 	return 0;
 }
 
+static int test_redukcji(StanMrowiska *stan) {
+	int przed, po;
+	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || przed != 4 || po != 2 || sprawdz_stan(stan, 2, 2, 1) == -1) {
+		return -1;
+	}
+	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || przed != 2 || po != 1 || sprawdz_stan(stan, 1, 2, 1) == -1) {
+		return -1;
+	}
+	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || przed != 1 || po != 1 || sprawdz_stan(stan, 1, 2, 1) == -1) {
+		return -1;
+	}
+	if (opusc_spichlerz(stan) != 1 || sprawdz_stan(stan, 1, 1, 1) == -1) {
+		return -1;
+	}
+	if (opusc_spichlerz(stan) != 0 || sprawdz_stan(stan, 1, 0, 0) == -1) {
+		return -1;
+	}
+	return 0;
+}
+
+
 int main(void) {
 	StanMrowiska stan = {0};
 	stan.K_poczatkowe = 2;
@@ -42,10 +63,14 @@ int main(void) {
 	}
 	if (ustaw_blokade_wejscia(stan.id_semaforow, 1) == 0 && test_rozbudowy(&stan) == 0) {
 		printf("[TEST] Rozbudowa mrowiska dziala poprawnie.\n");
-		wynik = EXIT_SUCCESS;
+		if (test_redukcji(&stan) == 0) {
+			printf("[TEST] Redukcja pojemnosci dziala poprawnie.\n");
+			wynik = EXIT_SUCCESS;
+		}
 	}
 	if (usun_semafory(stan.id_semaforow) == -1) {
 		wynik = EXIT_FAILURE;
 	}
 	return wynik;
 }
+

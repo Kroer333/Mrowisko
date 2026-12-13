@@ -89,3 +89,18 @@ int rozbuduj_spichlerz(StanMrowiska *stan, int *przed, int *po) {
 	}
 	return wynik;
 }
+
+int zmniejsz_pojemnosc_spichlerza(StanMrowiska *stan, int *przed, int *po) {
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	*przed = stan->K_aktualne;
+	int nowa = *przed > 1 ? *przed / 2 : 1;
+	int wynik = ustaw_pojemnosc_spichlerza(stan, nowa);
+	*po = stan->K_aktualne;
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
+}

@@ -193,7 +193,11 @@ static int obsluz_zdarzenie_przyrody(StanMrowiska *stan, int sygnal, const sigin
 		}
 		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Rozbudowa mrowiska: %d -> %d.\n", przed, po);
 	} else if (sygnal == SIGUSR2) {
-		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie redukcji.\n");
+		int przed, po;
+		if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1) {
+			return -1;
+		}
+		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Redukcja pojemnosci: %d -> %d.\n", przed, po);
 	} else if (sygnal == SIGRTMIN) {
 		int numer = informacje->si_value.sival_int;
 		if (informacje->si_code != SI_QUEUE || numer < 1 || numer > LICZBA_SZYBOW) {
