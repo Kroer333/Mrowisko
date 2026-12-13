@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=gnu11 -g -Iinclude
 
-all: bin/main bin/mrowka bin/krolowa
+all: bin/main bin/mrowka bin/krolowa bin/przyroda
 
 #program glowny
 bin/main: \
@@ -59,6 +59,15 @@ bin/krolowa: \
 	include/stan.h \
 	include/rozrod.h \
 	include/kolejki.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+#przyroda
+bin/przyroda: \
+	src/przyroda.c \
+	src/parametry.c \
+	include/parametry.h \
+	include/stan.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 

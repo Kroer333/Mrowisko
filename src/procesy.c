@@ -26,6 +26,10 @@ int przygotuj_sygnaly_procesow(void) {
 		perror("sigset");
 		return -1;
 	}
+	if (sigaddset(&maska_glowna, SIGUSR1) == -1 || sigaddset(&maska_glowna, SIGUSR2) == -1 || sigaddset(&maska_glowna, SIGRTMIN) == -1) {
+		perror("sigaddset");
+		return -1;
+	}
 	if (sigprocmask(SIG_BLOCK, &maska_glowna, &maska_potomka) == -1) {
 		perror("sigprocmask");
 		return -1;
@@ -179,6 +183,26 @@ static int obsluz_rozrod(StanMrowiska *stan, int id_pamieci, int *utworzone, lon
 	return zapisz_log(wpis);
 }
 
+static int obsluz_zdarzenie_przyrody(int sygnal, const siginfo_t *informacje) {
+	char wpis[128];
+	if (sygnal == SIGUSR1) {
+		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie rozbudowy.\n");
+	} else if (sygnal == SIGUSR2) {
+		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie redukcji.\n");
+	} else if (sygnal == SIGRTMIN) {
+		int numer = informacje->si_value.sival_int;
+		if (informacje->si_code != SI_QUEUE || numer < 1 || numer > LICZBA_SZYBOW) {
+			fprintf(stderr, "[PRZYRODA] Niepoprawne zdarzenie zamkniecia szybu.\n");
+			return 0;
+		}
+		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie zamkniecia szybu %d.\n", numer);
+	} else {
+		return -1;
+	}
+	printf("%s", wpis);
+	return zapisz_log(wpis);
+}
+
 int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_pamieci, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
 	int zatrzymanie = utworzone != stan->M_poczatkowe;
@@ -255,7 +279,8 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 			}
 		}
 
-		int sygnal = sigwaitinfo(&maska_glowna, NULL);
+		siginfo_t informacje;
+		int sygnal = sigwaitinfo(&maska_glowna, &informacje);
 		if (sygnal == -1) {
 			if (errno == EINTR) {
 				continue;
@@ -263,6 +288,15 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 			perror("sigwaitinfo");
 			return EXIT_FAILURE;
 		}
+
+		if (sygnal == SIGUSR1 || sygnal == SIGUSR2 || sygnal == SIGRTMIN) {
+			if (!zatrzymanie && obsluz_zdarzenie_przyrody(sygnal, &informacje) == -1) {
+				wynik = EXIT_FAILURE;
+				zatrzymanie = 1;
+			}
+			continue;
+		}
+
 		if (sygnal == SIGINT || sygnal == SIGTERM) {
 			if (!zatrzymanie) {
 				printf("[MAIN] Zatrzymywanie reprodukcji. Oczekiwanie na robotnice.\n");
