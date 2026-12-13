@@ -14,6 +14,8 @@ bin/main: \
 	src/semafory.c \
 	src/kolejki.c \
 	src/rozrod.c \
+	src/spichlerz.c \
+	src/szyby.c \
 	include/procesy.h \
 	include/parametry.h \
 	include/zasoby.h \
@@ -22,7 +24,9 @@ bin/main: \
 	include/pamiec.h \
 	include/semafory.h \
 	include/kolejki.h \
-	include/rozrod.h
+	include/rozrod.h \
+	include/spichlerz.h \
+	include/szyby.h 
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
@@ -117,7 +121,6 @@ test-rozrodu: bin/test_rozrodu
 	./bin/test_rozrodu
 
 #testy kolejek
-
 bin/test_kolejki: \
 	tests/test_kolejki.c \
 	src/kolejki.c \
@@ -128,8 +131,25 @@ bin/test_kolejki: \
 test-kolejki: bin/test_kolejki
 	./bin/test_kolejki
 
+#testy reprodukcji
 test-reprodukcji: all
 	bash tests/test_reprodukcji.sh
+
+#testy pojemnosci
+bin/test_pojemnosci: \
+	tests/test_pojemnosci.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	src/semafory.c \
+	include/spichlerz.h \
+	include/szyby.h \
+	include/semafory.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-pojemnosci: bin/test_pojemnosci
+	./bin/test_pojemnosci
 
 #uruchomienie wszystkich testow
 test: \
@@ -137,7 +157,8 @@ test: \
 	test-wspolbieznosci \
 	test-rozrodu \
 	test-kolejki \
-	test-reprodukcji
+	test-reprodukcji \
+	test-pojemnosci
 
 clean:
 	rm -rf bin
@@ -150,4 +171,5 @@ clean:
 	test-wspolbieznosci \
 	test-rozrodu \
 	test-kolejki \
-	test-reprodukcji
+	test-reprodukcji \
+	test-pojemnosci

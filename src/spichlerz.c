@@ -65,3 +65,27 @@ int opusc_spichlerz(StanMrowiska *stan) {
 	}
 	return liczba;
 }
+
+static int ustaw_pojemnosc_spichlerza(StanMrowiska *stan, int nowa) {
+	if (ustaw_blokade_wejscia(stan->id_semaforow, stan->liczba_w_spichlerzu >= nowa) == -1) {
+		return -1;
+	}
+	stan->K_aktualne = nowa;
+	return 0;
+}
+
+int rozbuduj_spichlerz(StanMrowiska *stan, int *przed, int *po) {
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	*przed = stan->K_aktualne;
+	int maksimum = 2 * stan->K_poczatkowe;
+	int nowa = *przed < maksimum ? *przed + 1 : *przed;
+	int wynik = ustaw_pojemnosc_spichlerza(stan, nowa);
+	*po = stan->K_aktualne;
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
+}

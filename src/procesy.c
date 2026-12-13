@@ -13,6 +13,7 @@
 #include "rozrod.h"
 #include "zasoby.h"
 #include "logi.h"
+#include "spichlerz.h"
 
 static sigset_t maska_glowna;
 static sigset_t maska_potomka;
@@ -183,10 +184,14 @@ static int obsluz_rozrod(StanMrowiska *stan, int id_pamieci, int *utworzone, lon
 	return zapisz_log(wpis);
 }
 
-static int obsluz_zdarzenie_przyrody(int sygnal, const siginfo_t *informacje) {
+static int obsluz_zdarzenie_przyrody(StanMrowiska *stan, int sygnal, const siginfo_t *informacje) {
 	char wpis[128];
 	if (sygnal == SIGUSR1) {
-		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie rozbudowy.\n");
+		int przed, po;
+		if (rozbuduj_spichlerz(stan, &przed, &po) == -1) {
+			return -1;
+		}
+		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Rozbudowa mrowiska: %d -> %d.\n", przed, po);
 	} else if (sygnal == SIGUSR2) {
 		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie redukcji.\n");
 	} else if (sygnal == SIGRTMIN) {
@@ -290,7 +295,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 		}
 
 		if (sygnal == SIGUSR1 || sygnal == SIGUSR2 || sygnal == SIGRTMIN) {
-			if (!zatrzymanie && obsluz_zdarzenie_przyrody(sygnal, &informacje) == -1) {
+			if (!zatrzymanie && obsluz_zdarzenie_przyrody(stan, sygnal, &informacje) == -1) {
 				wynik = EXIT_FAILURE;
 				zatrzymanie = 1;
 			}
