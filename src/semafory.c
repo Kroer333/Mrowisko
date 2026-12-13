@@ -18,14 +18,14 @@ union semun {
 #endif
 
 int utworz_semafory(int *id) {
-	*id = semget(IPC_PRIVATE, 5, IPC_CREAT | 0600);
+	*id = semget(IPC_PRIVATE, 6, IPC_CREAT | 0600);
 	if (*id == -1) {
 		perror("semget");
 		return -1;
 	}
 	union semun argument;
 	argument.val = 1;
-		if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 2, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 3, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 4, SETVAL, argument) == -1) {
+		if (semctl(*id, 0, SETVAL, argument) == -1 || semctl(*id, 1, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 2, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 3, SETVAL, (union semun){.val = 0}) == -1 || semctl(*id, 4, SETVAL, argument) == -1 || semctl(*id, 5, SETVAL, (union semun){.val = 1}) == -1) {
 		perror("semctl");
 
 		if (semctl(*id, 0, IPC_RMID) == -1) {
@@ -168,4 +168,22 @@ int zakoncz_krolowa(int id) {
 		return -1;
 	}
 	return 0;
+}
+
+int ustaw_blokade_ewakuacji(int id, int wartosc) {
+	union semun argument;
+	argument.val = wartosc;
+	if (semctl(id, 5, SETVAL, argument) == -1) {
+		perror("semctl");
+		return -1;
+	}
+	return 0;
+}
+
+int zablokuj_stan_gdy_ewakuacja(int id, int Di) {
+	struct sembuf operacje[2] = {
+		{.sem_num = 5, .sem_op = 0, .sem_flg = 0},
+		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
+	};
+	return oczekuj_z_limitem(id, operacje, 2, Di);
 }

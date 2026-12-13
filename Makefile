@@ -151,6 +151,24 @@ bin/test_pojemnosci: \
 test-pojemnosci: bin/test_pojemnosci
 	./bin/test_pojemnosci
 
+#testy ewakuacji
+bin/test_ewakuacji: \
+	tests/test_ewakuacji.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/spichlerz.h \
+	include/szyby.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-ewakuacji: bin/test_ewakuacji
+	./bin/test_ewakuacji
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -158,7 +176,8 @@ test: \
 	test-rozrodu \
 	test-kolejki \
 	test-reprodukcji \
-	test-pojemnosci
+	test-pojemnosci \
+	test-ewakuacji
 
 clean:
 	rm -rf bin
@@ -172,4 +191,5 @@ clean:
 	test-rozrodu \
 	test-kolejki \
 	test-reprodukcji \
-	test-pojemnosci
+	test-pojemnosci \
+	test-ewakuacji

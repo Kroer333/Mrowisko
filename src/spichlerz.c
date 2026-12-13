@@ -4,6 +4,18 @@
 #include "semafory.h"
 #include "szyby.h"
 
+static int odswiez_blokade_ewakuacji(StanMrowiska *stan) {
+	int pozostajace = stan->liczba_w_spichlerzu - stan->liczba_wychodzacych;
+	return ustaw_blokade_ewakuacji(stan->id_semaforow, pozostajace <= stan->K_aktualne);
+}
+
+static int odswiez_blokady_spichlerza(StanMrowiska *stan) {
+	if (ustaw_blokade_wejscia(stan->id_semaforow, stan->liczba_w_spichlerzu >= stan->K_aktualne) == -1) {
+		return -1;
+	}
+	return odswiez_blokade_ewakuacji(stan);
+}
+
 int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
 	int id = stan->id_semaforow;
 	int wynik = zablokuj_stan_gdy_wolne(id, Tc);
@@ -29,11 +41,10 @@ int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
 	}
 	stan->liczba_w_spichlerzu++;
 	int liczba = stan->liczba_w_spichlerzu;
-	if (ustaw_blokade_wejscia(id, liczba >= stan->K_aktualne) == -1 ||
-		odswiez_blokady_szybow(stan) == -1) {
+	if (odswiez_blokady_spichlerza(stan) == -1 || odswiez_blokady_szybow(stan) == -1) {
 		stan->liczba_w_spichlerzu--;
 		stan->szyby[*numer] = poprzedni;
-		ustaw_blokade_wejscia(id, stan->liczba_w_spichlerzu >= stan->K_aktualne);
+		odswiez_blokady_spichlerza(stan);
 		odswiez_blokady_szybow(stan);
 		odblokuj_stan(id);
 		return -1;
@@ -44,33 +55,54 @@ int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
 	return liczba;
 }
 
-int opusc_spichlerz(StanMrowiska *stan) {
+static int zakoncz_pobyt(StanMrowiska *stan, int zgloszone_wyjscie) {
 	int id = stan->id_semaforow;
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
-	if (stan->liczba_w_spichlerzu <= 0) {
-		fprintf(stderr, "[SPICHLERZ] Niepoprawna liczba robotnic.\n");
+	if (stan->liczba_w_spichlerzu <= 0 ||
+		(zgloszone_wyjscie && stan->liczba_wychodzacych <= 0) ||
+		(!zgloszone_wyjscie && stan->liczba_w_spichlerzu <= stan->liczba_wychodzacych)) {
+		fprintf(stderr, "[SPICHLERZ] Niepoprawny stan przy opuszczaniu spichlerza.\n");
 		odblokuj_stan(id);
 		return -1;
 	}
-	int liczba = stan->liczba_w_spichlerzu - 1;
-	if (ustaw_blokade_wejscia(id, liczba >= stan->K_aktualne) == -1) {
+	stan->liczba_w_spichlerzu--;
+	if (zgloszone_wyjscie) {
+		stan->liczba_wychodzacych--;
+	}
+	int liczba = stan->liczba_w_spichlerzu;
+	if (odswiez_blokady_spichlerza(stan) == -1) {
+		stan->liczba_w_spichlerzu++;
+		if (zgloszone_wyjscie) {
+			stan->liczba_wychodzacych++;
+		}
+		odswiez_blokady_spichlerza(stan);
 		odblokuj_stan(id);
 		return -1;
 	}
-	stan->liczba_w_spichlerzu = liczba;
 	if (odblokuj_stan(id) == -1) {
 		return -1;
 	}
 	return liczba;
 }
 
+int opusc_spichlerz(StanMrowiska *stan) {
+	return zakoncz_pobyt(stan, 0);
+}
+
+int opusc_spichlerz_po_wyjsciu(StanMrowiska *stan) {
+	return zakoncz_pobyt(stan, 1);
+}
+
 static int ustaw_pojemnosc_spichlerza(StanMrowiska *stan, int nowa) {
-	if (ustaw_blokade_wejscia(stan->id_semaforow, stan->liczba_w_spichlerzu >= nowa) == -1) {
+	int poprzednia = stan->K_aktualne;
+	stan->K_aktualne = nowa;
+	if (odswiez_blokady_spichlerza(stan) == -1) {
+		stan->K_aktualne = poprzednia;
+		odswiez_blokady_spichlerza(stan);
 		return -1;
 	}
-	stan->K_aktualne = nowa;
 	return 0;
 }
 
@@ -103,4 +135,32 @@ int zmniejsz_pojemnosc_spichlerza(StanMrowiska *stan, int *przed, int *po) {
 		return -1;
 	}
 	return wynik;
+}
+
+int oczekuj_na_wyladunek(StanMrowiska *stan, int Di) {
+	int id = stan->id_semaforow;
+	int wynik = Di > 0 ? zablokuj_stan_gdy_ewakuacja(id, Di) : 1;
+	if (wynik == -1) {
+		return -1;
+	}
+	if (wynik == 1 && zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	if (stan->liczba_wychodzacych < 0 || stan->liczba_wychodzacych >= stan->liczba_w_spichlerzu) {
+		fprintf(stderr, "[SPICHLERZ] Niepoprawny stan wychodzacych robotnic.\n");
+		odblokuj_stan(id);
+		return -1;
+	}
+	int ewakuacja = wynik == 0;
+	stan->liczba_wychodzacych++;
+	if (odswiez_blokade_ewakuacji(stan) == -1) {
+		stan->liczba_wychodzacych--;
+		odswiez_blokade_ewakuacji(stan);
+		odblokuj_stan(id);
+		return -1;
+	}
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return ewakuacja;
 }

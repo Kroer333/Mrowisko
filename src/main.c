@@ -111,6 +111,12 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
+	printf("[MAIN] Liczba wychodzacych robotnic: %d\n", stan->liczba_wychodzacych);
+	if (stan->liczba_wychodzacych != 0) {
+		fprintf(stderr, "[MAIN] Niezerowy licznik wychodzacych robotnic.\n");
+		wynik = EXIT_FAILURE;
+	}
+
 	printf("[MAIN] Koncowa liczba larw: %d\n", stan->liczba_larw);
 	if (stan->liczba_larw != 0) {
 		fprintf(stderr, "[MAIN] Niezerowy licznik larw.\n");

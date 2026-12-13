@@ -15,6 +15,7 @@
 #define MIN_LICZBA_CYKLI 1
 #define MAKS_LICZBA_CYKLI 3
 #define CZAS_OCZEKIWANIA 5
+#define CYKL_EWAKUACJA 2
 
 static int tryb_szczegolowy = 1;
 
@@ -33,15 +34,32 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	return zapisz_log(wpis);
 }
 
-static int wykonaj_wyladunek(int identyfikator) {
+static int wykonaj_wyladunek(int identyfikator, StanMrowiska *stan, int *zgloszone) {
 	char komunikat[128];
 	int Di = MIN_CZAS_WYLADUNKU + rand() % (MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
 	snprintf(komunikat, sizeof(komunikat), "Wyladowuje zasoby przez %d s.", Di);
-	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+	int wynik = zglos_zdarzenie(identyfikator, komunikat);
+
+	if (stan == NULL) {
+		if (wynik == -1) {
+			return -1;
+		}
+		sleep(Di);
+		return 0;
+	}
+
+	int ewakuacja = oczekuj_na_wyladunek(stan, wynik == 0 ? Di : 0);
+	if (ewakuacja == -1) {
 		return -1;
 	}
-	sleep(Di);
-	return 0;
+	*zgloszone = 1;
+	if (wynik == -1) {
+		return -1;
+	}
+	if (ewakuacja == 1 && zglos_zdarzenie(identyfikator, "Przerwano wyladunek. Rozpoczyna ewakuacje.") == -1) {
+		return -1;
+	}
+	return ewakuacja;
 }
 
 static int przejdz_szyb(int identyfikator, StanMrowiska *stan, int numer, KierunekSzybu kierunek) {
@@ -69,6 +87,8 @@ static int przejdz_szyb(int identyfikator, StanMrowiska *stan, int numer, Kierun
 int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 	char komunikat[128];
 	int wynik = 0;
+	int ewakuacja = 0;
+	int zgloszone = 0;
 	int numer;
 	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
 		return -1;
@@ -80,7 +100,7 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 			return -1;
 		}
 		sleep(1);
-		if (wykonaj_wyladunek(identyfikator) == -1) {
+		if (wykonaj_wyladunek(identyfikator, NULL, &zgloszone) == -1) {
 			return -1;
 		}
 		if (zglos_zdarzenie(identyfikator, "Wraca na powierzchnie.") == -1) {
@@ -113,7 +133,17 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 		wynik = zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.");
 	}
 	if (wynik == 0) {
-		wynik = wykonaj_wyladunek(identyfikator);
+		ewakuacja = wykonaj_wyladunek(identyfikator, stan, &zgloszone);
+		if (ewakuacja == -1) {
+			wynik = -1;
+		}
+	}
+	if (!zgloszone) {
+		if (oczekuj_na_wyladunek(stan, 0) == -1) {
+			wynik = -1;
+		} else {
+			zgloszone = 1;
+		}
 	}
 	if (zglos_zdarzenie(identyfikator, "Oczekuje na wyjscie.") == -1) {
 		wynik = -1;
@@ -121,21 +151,23 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 	numer = zajmij_szyb_wyjsciowy(stan);
 	if (numer == -1) {
 		wynik = -1;
-	} else {
-		if (przejdz_szyb(identyfikator, stan, numer, SZYB_NA_POWIERZCHNIE) == -1) {
-			wynik = -1;
-		}
+	} else if (przejdz_szyb(identyfikator, stan, numer, SZYB_NA_POWIERZCHNIE) == -1) {
+		wynik = -1;
 	}
-	liczba = opusc_spichlerz(stan);
+
+	liczba = zgloszone ? opusc_spichlerz_po_wyjsciu(stan) : opusc_spichlerz(stan);
 	if (liczba == -1) {
 		return -1;
 	}
 	snprintf(komunikat, sizeof(komunikat), "Zajetosc po wyjsciu: %d.", liczba);
-	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
+	if (zglos_zdarzenie(identyfikator, komunikat) == -1 || wynik == -1) {
 		return -1;
 	}
-	if (wynik == -1) {
-		return -1;
+	if (ewakuacja == 1) {
+		if (zglos_zdarzenie(identyfikator, "Ewakuacja zakonczona. Cykl transportowy przerwany.") == -1) {
+			return -1;
+		}
+		return CYKL_EWAKUACJA;
 	}
 	return zglos_zdarzenie(identyfikator, "Zakonczyla cykl transportowy.");
 }
@@ -154,7 +186,7 @@ static int pracuj_robotnica(int identyfikator, int Ei, StanMrowiska *stan) {
 	if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
 		return EXIT_FAILURE;
 	}
-	for (int i = 0; i < Ei; i++) {
+	for (int i = 0; i < Ei;) {
 		snprintf(komunikat, sizeof(komunikat),
 			"Rozpoczyna cykl %d/%d.", i + 1, Ei);
 		if (zglos_zdarzenie(identyfikator, komunikat) == -1) {
@@ -168,6 +200,10 @@ static int pracuj_robotnica(int identyfikator, int Ei, StanMrowiska *stan) {
 		if (wynik_cyklu == 1) {
 			return EXIT_SUCCESS;
 		}
+		if (wynik_cyklu == CYKL_EWAKUACJA) {
+			continue;
+		}
+		i++;
 	}
 
 	if (zglos_zdarzenie(identyfikator, "Osiagnieto limit cykli.") == -1) {
