@@ -169,6 +169,9 @@ bin/test_ewakuacji: \
 test-ewakuacji: bin/test_ewakuacji
 	./bin/test_ewakuacji
 
+test-zamkniecia: all
+	bash tests/test_zamkniecia.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -177,7 +180,8 @@ test: \
 	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
-	test-ewakuacji
+	test-ewakuacji \
+	test-zamkniecia
 
 clean:
 	rm -rf bin
@@ -192,4 +196,5 @@ clean:
 	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
-	test-ewakuacji
+	test-ewakuacji \
+	test-zamkniecia

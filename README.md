@@ -91,12 +91,46 @@ Symulacja może działać bezterminowo dzięki reprodukcji populacji. W celu kon
 - Ponowna kontrola dostępności zasobów systemowych przed wylęgiem robotnicy.
 - Obsługa zdarzeń procesów potomnych za pomocą sygnałów.
 - Kontrolowane zatrzymanie reprodukcji i zakończenie symulacji.
+- Osobny program reprezentujący przyrodę.
+- Obsługa zdarzeń zewnętrznych przesyłanych za pomocą sygnałów.
+- Dynamiczna rozbudowa mrowiska do dwukrotności początkowej pojemności.
+- Wielokrotna redukcja pojemności spichlerza o 50%.
+- Blokowanie nowych wejść po przekroczeniu aktualnej pojemności.
+- Awaryjna ewakuacja nadmiarowych robotnic.
+- Przerywanie wyładunku zasobów za pomocą mechanizmu semaforowego.
+- Zamykanie poszczególnych szybów transportowych.
+- Kontynuowanie rozpoczętych przejść przez zamknięte szyby.
+- Zatrzymanie reprodukcji po zamknięciu wszystkich szybów.
+- Odmierzanie czasu Tk od zamknięcia ostatniego wejścia.
+- Kontrolowane zakończenie uwięzionych robotnic oraz królowej po Tk.
 
 ## Reprodukcja populacji
 
 Królowa inicjuje inkubację jednej larwy co 3 sekundy, jeżeli dostępne jest miejsce w komorze lęgowej. Pojemność komory lęgowej zależy od aktualnej pojemności mrowiska.
 Przyjęto, że początkowa populacja M może przekraczać limit reprodukcji. Wylęg nowych robotnic jest możliwy wyłącznie wtedy, gdy nie spowoduje przekroczenia dwukrotności początkowego K.
 Królowa przekazuje żądania reprodukcji do procesu głównego za pomocą kolejki komunikatów. Proces główny odpowiada za tworzenie robotnic i nadzorowanie ich zakończenia.
+
+## Zdarzenia przyrody
+
+Program przyrody uruchamiany jest niezależnie od procesu głównego. Argumentem programu jest PID działającej symulacji oraz rodzaj zdarzenia.
+
+```bash
+./bin/przyroda PID rozbudowa
+./bin/przyroda PID redukcja
+./bin/przyroda PID zamknij 1
+```
+
+| Zdarzenie | Sygnał | Działanie |
+|-----------|--------|-----------|
+| rozbudowa | SIGUSR1 | Zwiększenie pojemności o jedno miejsce, maksymalnie do 2K |
+| redukcja | SIGUSR2 | Zmniejszenie aktualnej pojemności o połowę, minimum 1 |
+| zamknij | SIGRTMIN | Zamknięcie wskazanego szybu |
+
+Numer zamykanego szybu przekazywany jest wraz z sygnałem za pomocą funkcji sigqueue().
+W przypadku nieparzystej pojemności jej redukcja zaokrąglana jest w dół. Nadmiarowe robotnice przerywają wyładunek i rozpoczynają ewakuację. Przerwany cykl nie jest zaliczany do liczby ukończonych cykli transportowych.
+Zamknięte szyby nie przyjmują nowych robotnic, ale umożliwiają dokończenie rozpoczętych przejść.
+Po zamknięciu ostatniego szybu zatrzymywana jest reprodukcja i rozpoczyna się odliczanie czasu Tk, wynoszącego 5 sekund. Po jego upłynięciu uwięzione robotnice oraz królowa kontrolowanie kończą działanie. Robotnice znajdujące się na powierzchni kończą działanie zgodnie z mechanizmem Tc.
+Proces główny oczekuje na zakończenie wszystkich potomków, a następnie usuwa zasoby IPC.
 
 ## Testy
 
@@ -116,11 +150,16 @@ make test-wspolbieznosci
 make test-rozrodu
 make test-kolejki
 make test-reprodukcji
+make test-pojemnosci
+make test-ewakuacji
+make test-zamkniecia
 ```
 
 Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
 Testy obejmują również kontrolę pojemności komory lęgowej, komunikację przez kolejkę, dynamiczną reprodukcję, kontrolowane zakończenie symulacji oraz zwalnianie zasobów IPC.
 Test integracyjny reprodukcji uruchamia symulację w osobnym katalogu tymczasowym i automatycznie kończy ją po wykryciu aktywności nowej robotnicy.
+Testy zdarzeń przyrody obejmują zmianę pojemności spichlerza, aktualizowanie blokad semaforowych, przerywanie wyładunku podczas ewakuacji oraz zamykanie szybów transportowych.
+Test integracyjny zamknięcia mrowiska sprawdza zamknięcie wszystkich szybów, upłynięcie czasu Tk, kolejność zakończenia robotnic i królowej, końcowy stan pamięci dzielonej oraz usunięcie zasobów IPC.
 
 ## Logi
 
@@ -129,4 +168,6 @@ Współbieżny zapis zabezpieczony jest blokadą pliku z wykorzystaniem funkcji 
 
 ## Status projektu
 
-Projekt w trakcie implementacji. Funkcjonalności rozwijane i testowane etapami.
+Podstawowe mechanizmy funkcjonalne symulacji zostały zaimplementowane.
+
+Projekt znajduje się na etapie testowania współbieżności, zwiększania odporności na błędy oraz przygotowywania dodatkowych funkcjonalności i dokumentacji końcowej.
