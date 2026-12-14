@@ -156,6 +156,70 @@ static int test_dynamicznej_przepustowosci(void) {
 	return wynik;
 }
 
+static int test_zamykania_szybow(void) {
+	StanMrowiska stan = {0};
+	int wynik = -1;
+	int numer;
+	int przepustowosc;
+
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		stan.szyby[i].otwarty = 1;
+		stan.szyby[i].przepustowosc = POCZATKOWA_PRZEPUSTOWOSC_SZYBU;
+		stan.szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+	if (utworz_semafory(&stan.id_semaforow) == -1) {
+		return -1;
+	}
+
+	do {
+		if (policz_otwarte_szyby(&stan) != 3) {
+			break;
+		}
+		if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 0) {
+			break;
+		}
+		if (zamknij_szyb(&stan, 0) != 0 || policz_otwarte_szyby(&stan) != 2) {
+			break;
+		}
+		if (stan.szyby[0].liczba_w_szybie != 1 || stan.szyby[0].kierunek != SZYB_DO_WNETRZA) {
+			break;
+		}
+		if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 1) {
+			break;
+		}
+		if (wejdz_do_szybu(&stan.szyby[0], SZYB_NA_POWIERZCHNIE) != 1) {
+			break;
+		}
+		if (zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &przepustowosc) != 0) {
+			break;
+		}
+		if (stan.szyby[0].liczba_w_szybie != 0 || stan.szyby[0].kierunek != SZYB_BEZ_KIERUNKU) {
+			break;
+		}
+		if (zamknij_szyb(&stan, 0) != SZYB_JUZ_ZAMKNIETY) {
+			break;
+		}
+		if (zamknij_szyb(&stan, 1) != 0 || policz_otwarte_szyby(&stan) != 1) {
+			break;
+		}
+		if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 0 || numer != 2) {
+			break;
+		}
+		if (wybierz_szyb(&stan, SZYB_NA_POWIERZCHNIE, &numer) != 0 || numer != 2) {
+			break;
+		}
+		if (zamknij_szyb(&stan, 2) != SZYB_OSTATNI_OTWARTY || policz_otwarte_szyby(&stan) != 1) {
+			break;
+		}
+		wynik = 0;
+	} while (0);
+
+	if (usun_semafory(stan.id_semaforow) == -1) {
+		wynik = -1;
+	}
+	return wynik;
+}
+
 int main(void) {
 	StanSzybu szyb = {
 		.otwarty = 1,
@@ -210,6 +274,11 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 	printf("[TEST] Dynamiczna przepustowosc dziala poprawnie.\n");
+	if (test_zamykania_szybow() == -1) {
+		fprintf(stderr, "[TEST] Blad zamykania szybow.\n");
+		return EXIT_FAILURE;
+	}
+	printf("[TEST] Zamykanie szybow dziala poprawnie.\n");
 
 	return EXIT_SUCCESS;
 }

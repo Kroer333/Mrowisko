@@ -173,3 +173,41 @@ int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek, int *now
 	}
 	return wynik;
 }
+
+int policz_otwarte_szyby(const StanMrowiska *stan) {
+	int liczba = 0;
+	for (int i = 0; i < LICZBA_SZYBOW; i++) {
+		if (stan->szyby[i].otwarty) {
+			liczba++;
+		}
+	}
+	return liczba;
+}
+
+int zamknij_szyb(StanMrowiska *stan, int numer) {
+	if (numer < 0 || numer >= LICZBA_SZYBOW) {
+		fprintf(stderr, "[SZYB] Niepoprawny numer szybu.\n");
+		return -1;
+	}
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	int wynik = 0;
+	if (!stan->szyby[numer].otwarty) {
+		wynik = SZYB_JUZ_ZAMKNIETY;
+	} else if (policz_otwarte_szyby(stan) == 1) {
+		wynik = SZYB_OSTATNI_OTWARTY;
+	} else {
+		stan->szyby[numer].otwarty = 0;
+		if (odswiez_blokady_szybow(stan) == -1) {
+			stan->szyby[numer].otwarty = 1;
+			odswiez_blokady_szybow(stan);
+			wynik = -1;
+		}
+	}
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
+}

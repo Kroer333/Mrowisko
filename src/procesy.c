@@ -14,6 +14,7 @@
 #include "zasoby.h"
 #include "logi.h"
 #include "spichlerz.h"
+#include "szyby.h"
 
 static sigset_t maska_glowna;
 static sigset_t maska_potomka;
@@ -204,7 +205,17 @@ static int obsluz_zdarzenie_przyrody(StanMrowiska *stan, int sygnal, const sigin
 			fprintf(stderr, "[PRZYRODA] Niepoprawne zdarzenie zamkniecia szybu.\n");
 			return 0;
 		}
-		snprintf(wpis, sizeof(wpis), "[PRZYRODA] Odebrano zdarzenie zamkniecia szybu %d.\n", numer);
+		int wynik = zamknij_szyb(stan, numer - 1);
+		if (wynik == -1) {
+			return -1;
+		}
+		if (wynik == SZYB_JUZ_ZAMKNIETY) {
+			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Szyb %d jest juz zamkniety.\n", numer);
+		} else if (wynik == SZYB_OSTATNI_OTWARTY) {
+			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Zamkniecie ostatniego szybu wymaga obslugi Tk.\n");
+		} else {
+			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Zamknieto szyb %d.\n", numer);
+		}
 	} else {
 		return -1;
 	}
