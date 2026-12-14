@@ -28,6 +28,8 @@ typedef struct {
 	int K_aktualne;
 	int liczba_w_spichlerzu;
 	int liczba_wychodzacych;
+	int zamknieto_mrowisko;
+	int koniec_po_Tk;
 	int id_semaforow;
 	int id_kolejki;
 	int oczekujace_na_wyjscie;

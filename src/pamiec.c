@@ -28,6 +28,8 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	(*stan)->K_aktualne = K;
 	(*stan)->liczba_w_spichlerzu = 0;
 	(*stan)->liczba_wychodzacych = 0;
+	(*stan)->zamknieto_mrowisko = 0;
+	(*stan)->koniec_po_Tk = 0;
 	(*stan)->id_semaforow = -1;
 	(*stan)->id_kolejki = -1;
 	(*stan)->oczekujace_na_wyjscie = 0;

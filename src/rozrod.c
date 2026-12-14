@@ -1,7 +1,7 @@
 #include "rozrod.h"
 
 int wolne_miejsca_legowe(const StanMrowiska *stan) {
-	if (!stan->start_robotnic_zakonczony) {
+	if (!stan->start_robotnic_zakonczony || stan->zamknieto_mrowisko) {
 		return 0;
 	}
 	long long limit_populacji = 2LL * stan->K_poczatkowe;

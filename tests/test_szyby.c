@@ -208,7 +208,25 @@ static int test_zamykania_szybow(void) {
 		if (wybierz_szyb(&stan, SZYB_NA_POWIERZCHNIE, &numer) != 0 || numer != 2) {
 			break;
 		}
-		if (zamknij_szyb(&stan, 2) != SZYB_OSTATNI_OTWARTY || policz_otwarte_szyby(&stan) != 1) {
+		if (zamknij_szyb(&stan, 2) != SZYB_OSTATNI_ZAMKNIETY || policz_otwarte_szyby(&stan) != 0) {
+			break;
+		}
+		if (!stan.zamknieto_mrowisko || stan.koniec_po_Tk) {
+			break;
+		}
+		if (wybierz_szyb(&stan, SZYB_DO_WNETRZA, &numer) != 1) {
+			break;
+		}
+		if (wybierz_szyb(&stan, SZYB_NA_POWIERZCHNIE, &numer) != 1) {
+			break;
+		}
+		if (uruchom_koniec_po_Tk(&stan) == -1 || !stan.koniec_po_Tk) {
+			break;
+		}
+		if (zajmij_szyb_wyjsciowy(&stan) != SZYB_KONIEC_PO_TK) {
+			break;
+		}
+		if (stan.oczekujace_na_wyjscie != 0) {
 			break;
 		}
 		wynik = 0;

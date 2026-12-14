@@ -123,6 +123,13 @@ int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
 		return -1;
 	}
 	stan->oczekujace_na_wyjscie--;
+	if (stan->koniec_po_Tk) {
+		int wynik_konca = odswiez_blokady_szybow(stan);
+		if (odblokuj_stan(id) == -1 || wynik_konca == -1) {
+			return -1;
+		}
+		return SZYB_KONIEC_PO_TK;
+	}
 
 	if (wybierz_szyb(stan, SZYB_NA_POWIERZCHNIE, &numer) == 0) {
 		StanSzybu poprzedni = stan->szyby[numer];
@@ -196,15 +203,39 @@ int zamknij_szyb(StanMrowiska *stan, int numer) {
 	int wynik = 0;
 	if (!stan->szyby[numer].otwarty) {
 		wynik = SZYB_JUZ_ZAMKNIETY;
-	} else if (policz_otwarte_szyby(stan) == 1) {
-		wynik = SZYB_OSTATNI_OTWARTY;
 	} else {
 		stan->szyby[numer].otwarty = 0;
+		if (policz_otwarte_szyby(stan) == 0) {
+			stan->zamknieto_mrowisko = 1;
+			wynik = SZYB_OSTATNI_ZAMKNIETY;
+		}
 		if (odswiez_blokady_szybow(stan) == -1) {
 			stan->szyby[numer].otwarty = 1;
+			stan->zamknieto_mrowisko = 0;
 			odswiez_blokady_szybow(stan);
 			wynik = -1;
 		}
+	}
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
+}
+
+int uruchom_koniec_po_Tk(StanMrowiska *stan) {
+	int id = stan->id_semaforow;
+	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	if (!stan->zamknieto_mrowisko) {
+		fprintf(stderr, "[SZYB] Nie zamknieto wszystkich szybow.\n");
+		odblokuj_stan(id);
+		return -1;
+	}
+	stan->koniec_po_Tk = 1;
+	int wynik = odswiez_blokady_szybow(stan);
+	if (ustaw_blokade_ewakuacji(id, 0) == -1) {
+		wynik = -1;
 	}
 	if (odblokuj_stan(id) == -1) {
 		return -1;

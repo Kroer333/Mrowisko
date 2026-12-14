@@ -149,6 +149,16 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan) {
 		wynik = -1;
 	}
 	numer = zajmij_szyb_wyjsciowy(stan);
+	if (numer == SZYB_KONIEC_PO_TK) {
+		liczba = zgloszone ? opusc_spichlerz_po_wyjsciu(stan) : opusc_spichlerz(stan);
+		if (liczba == -1 || wynik == -1) {
+			return -1;
+		}
+		if (zglos_zdarzenie(identyfikator, "Uplynal czas Tk. Konczy prace wewnatrz mrowiska.") == -1) {
+			return -1;
+		}
+		return 1;
+	}
 	if (numer == -1) {
 		wynik = -1;
 	} else if (przejdz_szyb(identyfikator, stan, numer, SZYB_NA_POWIERZCHNIE) == -1) {

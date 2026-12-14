@@ -16,6 +16,8 @@
 #include "spichlerz.h"
 #include "szyby.h"
 
+#define CZAS_ZAMKNIECIA 5
+
 static sigset_t maska_glowna;
 static sigset_t maska_potomka;
 
@@ -28,7 +30,7 @@ int przygotuj_sygnaly_procesow(void) {
 		perror("sigset");
 		return -1;
 	}
-	if (sigaddset(&maska_glowna, SIGUSR1) == -1 || sigaddset(&maska_glowna, SIGUSR2) == -1 || sigaddset(&maska_glowna, SIGRTMIN) == -1) {
+	if (sigaddset(&maska_glowna, SIGUSR1) == -1 || sigaddset(&maska_glowna, SIGUSR2) == -1 || sigaddset(&maska_glowna, SIGRTMIN) == -1 || sigaddset(&maska_glowna, SIGALRM) == -1) {
 		perror("sigaddset");
 		return -1;
 	}
@@ -211,8 +213,9 @@ static int obsluz_zdarzenie_przyrody(StanMrowiska *stan, int sygnal, const sigin
 		}
 		if (wynik == SZYB_JUZ_ZAMKNIETY) {
 			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Szyb %d jest juz zamkniety.\n", numer);
-		} else if (wynik == SZYB_OSTATNI_OTWARTY) {
-			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Zamkniecie ostatniego szybu wymaga obslugi Tk.\n");
+		} else if (wynik == SZYB_OSTATNI_ZAMKNIETY) {
+			alarm(CZAS_ZAMKNIECIA);
+			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Zamknieto ostatni szyb %d. Rozpoczeto odliczanie Tk: %d s.\n", numer, CZAS_ZAMKNIECIA);
 		} else {
 			snprintf(wpis, sizeof(wpis), "[PRZYRODA] Zamknieto szyb %d.\n", numer);
 		}
@@ -277,7 +280,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 			}
 		}
 
-		if (zatrzymanie && krolowa > 0 && !koniec_krolowej) {
+		if (zatrzymanie && krolowa > 0 && !koniec_krolowej && (!stan->zamknieto_mrowisko || stan->koniec_po_Tk)) {
 			koniec_krolowej = 1;
 			if (zakoncz_krolowa(stan->id_semaforow) == -1) {
 				wynik = EXIT_FAILURE;
@@ -301,6 +304,19 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 
 		siginfo_t informacje;
 		int sygnal = sigwaitinfo(&maska_glowna, &informacje);
+		if (sygnal == SIGALRM) {
+			if (stan->zamknieto_mrowisko && !stan->koniec_po_Tk) {
+				printf("[MAIN] Uplynal czas Tk. Konczenie pracy mrowiska.\n");
+				if (zapisz_log("[MAIN] Uplynal czas Tk. Konczenie pracy mrowiska.\n") == -1) {
+					wynik = EXIT_FAILURE;
+				}
+				if (uruchom_koniec_po_Tk(stan) == -1) {
+					wynik = EXIT_FAILURE;
+				}
+				zatrzymanie = 1;
+			}
+			continue;
+		}
 		if (sygnal == -1) {
 			if (errno == EINTR) {
 				continue;
@@ -327,5 +343,6 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 			zatrzymanie = 1;
 		}
 	}
+	alarm(0);
 	return wynik;
 }

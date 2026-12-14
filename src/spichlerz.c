@@ -5,6 +5,9 @@
 #include "szyby.h"
 
 static int odswiez_blokade_ewakuacji(StanMrowiska *stan) {
+	if (stan->koniec_po_Tk) {
+		return ustaw_blokade_ewakuacji(stan->id_semaforow, 0);
+	}
 	int pozostajace = stan->liczba_w_spichlerzu - stan->liczba_wychodzacych;
 	return ustaw_blokade_ewakuacji(stan->id_semaforow, pozostajace <= stan->K_aktualne);
 }
@@ -151,7 +154,7 @@ int oczekuj_na_wyladunek(StanMrowiska *stan, int Di) {
 		odblokuj_stan(id);
 		return -1;
 	}
-	int ewakuacja = wynik == 0;
+	int ewakuacja = wynik == 0 && !stan->koniec_po_Tk;
 	stan->liczba_wychodzacych++;
 	if (odswiez_blokade_ewakuacji(stan) == -1) {
 		stan->liczba_wychodzacych--;
