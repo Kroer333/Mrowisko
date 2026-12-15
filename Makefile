@@ -16,6 +16,7 @@ bin/main: \
 	src/rozrod.c \
 	src/spichlerz.c \
 	src/szyby.c \
+	src/rejestr.c \
 	include/procesy.h \
 	include/parametry.h \
 	include/zasoby.h \
@@ -26,7 +27,8 @@ bin/main: \
 	include/kolejki.h \
 	include/rozrod.h \
 	include/spichlerz.h \
-	include/szyby.h 
+	include/szyby.h \
+	include/rejestr.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
@@ -39,13 +41,15 @@ bin/mrowka: \
 	src/semafory.c \
 	src/spichlerz.c \
 	src/szyby.c \
+	src/rejestr.c \
 	include/parametry.h \
 	include/logi.h \
 	include/pamiec.h \
 	include/stan.h \
 	include/semafory.h \
 	include/spichlerz.h \
-	include/szyby.h
+	include/szyby.h \
+	include/rejestr.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
@@ -172,6 +176,20 @@ test-ewakuacji: bin/test_ewakuacji
 test-zamkniecia: all
 	bash tests/test_zamkniecia.sh
 
+#testy rejestru robotnic
+bin/test_rejestru: \
+	tests/test_rejestru.c \
+	src/rejestr.c \
+	src/pamiec.c \
+	include/rejestr.h \
+	include/pamiec.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-rejestru: bin/test_rejestru
+	./bin/test_rejestru
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -181,7 +199,8 @@ test: \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-ewakuacji \
-	test-zamkniecia
+	test-zamkniecia \
+	test-rejestru
 
 clean:
 	rm -rf bin
@@ -197,4 +216,5 @@ clean:
 	test-reprodukcji \
 	test-pojemnosci \
 	test-ewakuacji \
-	test-zamkniecia
+	test-zamkniecia \
+	test-rejestru

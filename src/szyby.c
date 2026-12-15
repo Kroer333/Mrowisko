@@ -73,10 +73,12 @@ int wybierz_szyb(const StanMrowiska *stan, KierunekSzybu kierunek, int *numer) {
 }
 
 int odswiez_blokady_szybow(StanMrowiska *stan) {
+	if (stan->koniec_po_Tk) {
+		return ustaw_blokady_szybow(stan->id_semaforow, 1, 0);
+	}
 	int numer;
 	int wejscie = wybierz_szyb(stan, SZYB_DO_WNETRZA, &numer);
 	int wyjscie = wybierz_szyb(stan, SZYB_NA_POWIERZCHNIE, &numer);
-
 	if (wejscie == -1 || wyjscie == -1) {
 		return -1;
 	}

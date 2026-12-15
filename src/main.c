@@ -10,6 +10,7 @@
 #include "pamiec.h"
 #include "semafory.h"
 #include "kolejki.h"
+#include "rejestr.h"
 
 int main(int argc, char *argv[]) {
 	int M = 3;
@@ -92,7 +93,7 @@ int main(int argc, char *argv[]) {
 	pid_t krolowa = utworz_krolowa(id_pamieci);
 	printf("[MAIN] Utworzono krolowa. PID: %d\n", (int)krolowa);
 
-	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci);
+	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci, stan);
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
@@ -136,6 +137,13 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Oczekujace na wyjscie: %d\n", stan->oczekujace_na_wyjscie);
 	if (stan->oczekujace_na_wyjscie != 0) {
 		fprintf(stderr, "[MAIN] Niezerowy licznik oczekujacych na wyjscie.\n");
+		wynik = EXIT_FAILURE;
+	}
+
+	int zarejestrowane = policz_zarejestrowane_robotnice(stan);
+	printf("[MAIN] Koncowa liczba zarejestrowanych robotnic: %d\n", zarejestrowane);
+	if (zarejestrowane != 0) {
+		fprintf(stderr, "[MAIN] Rejestr robotnic nie zostal oprozniony.\n");
 		wynik = EXIT_FAILURE;
 	}
 

@@ -1,6 +1,8 @@
 #ifndef STAN_H
 #define STAN_H
 
+#include <sys/types.h>
+
 #define LICZBA_SZYBOW 3
 #define POCZATKOWA_PRZEPUSTOWOSC_SZYBU 2
 #define MIN_PRZEPUSTOWOSC_SZYBU 1
@@ -20,6 +22,11 @@ typedef struct {
 } StanSzybu;
 
 typedef struct {
+	pid_t pid;
+	int identyfikator;
+} StanRobotnicy;
+
+typedef struct {
 	int M_poczatkowe;
 	int liczba_robotnic;
 	int liczba_larw;
@@ -35,6 +42,8 @@ typedef struct {
 	int oczekujace_na_wyjscie;
 	int tryb_szczegolowy;
 	StanSzybu szyby[LICZBA_SZYBOW];
+	int liczba_miejsc_robotnic;
+	StanRobotnicy robotnice[];
 } StanMrowiska;
 
 #endif

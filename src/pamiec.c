@@ -2,11 +2,18 @@
 #include <sys/types.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
+#include <stdint.h>
 
 #include "pamiec.h"
 
 int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
-	*id = shmget(IPC_PRIVATE, sizeof(StanMrowiska), IPC_CREAT | 0600);
+	if (M <= 0 || (size_t)M > (SIZE_MAX - sizeof(StanMrowiska)) / sizeof(StanRobotnicy)) {
+		fprintf(stderr, "[PAMIEC] Niepoprawny rozmiar rejestru robotnic.\n");
+		return -1;
+	}
+	size_t rozmiar = sizeof(StanMrowiska) + (size_t)M * sizeof(StanRobotnicy);
+	*id = shmget(IPC_PRIVATE, rozmiar, IPC_CREAT | 0600);
+
 	if (*id == -1) {
 		perror("shmget");
 		return -1;
@@ -40,6 +47,11 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 		(*stan)->szyby[i].przepustowosc = POCZATKOWA_PRZEPUSTOWOSC_SZYBU;
 		(*stan)->szyby[i].liczba_w_szybie = 0;
 		(*stan)->szyby[i].kierunek = SZYB_BEZ_KIERUNKU;
+	}
+	(*stan)->liczba_miejsc_robotnic = M;
+	for (int i = 0; i < M; i++) {
+		(*stan)->robotnice[i].pid = 0;
+		(*stan)->robotnice[i].identyfikator = 0;
 	}
 
 	return 0;

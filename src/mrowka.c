@@ -9,6 +9,7 @@
 #include "semafory.h"
 #include "spichlerz.h"
 #include "szyby.h"
+#include "rejestr.h"
 
 #define MIN_CZAS_WYLADUNKU 1
 #define MAKS_CZAS_WYLADUNKU 5
@@ -240,6 +241,14 @@ int main(int argc, char *argv[]) {
 			odlacz_pamiec(stan);
 			return EXIT_FAILURE;
 		}
+		StanRobotnicy *robotnica = znajdz_robotnice(stan, getpid());
+		if (robotnica == NULL || robotnica->identyfikator != identyfikator) {
+			fprintf(stderr, "[MROWKA %d] Brak poprawnej rejestracji.\n", identyfikator);
+			odblokuj_stan(stan->id_semaforow);
+			odlacz_pamiec(stan);
+			return EXIT_FAILURE;
+		}
+
 		int pojemnosc = stan->K_aktualne;
 		tryb_szczegolowy = stan->tryb_szczegolowy;
 		if (odblokuj_stan(stan->id_semaforow) == -1) {

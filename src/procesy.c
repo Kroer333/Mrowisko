@@ -15,6 +15,7 @@
 #include "logi.h"
 #include "spichlerz.h"
 #include "szyby.h"
+#include "rejestr.h"
 
 #define CZAS_ZAMKNIECIA 5
 
@@ -59,7 +60,12 @@ static void przywroc_maske_potomka(void) {
 	}
 }
 
-static pid_t utworz_robotnice_pojedyncza(int numer, int id_pamieci) {
+static pid_t utworz_robotnice_pojedyncza(int numer, int id_pamieci, StanMrowiska *stan) {
+	StanRobotnicy *robotnica = znajdz_wolne_miejsce(stan);
+	if (robotnica == NULL) {
+		fprintf(stderr, "[REJESTR] Brak wolnego miejsca dla robotnicy.\n");
+		return -1;
+	}
 	char identyfikator[16];
 	char pamiec[16];
 	snprintf(identyfikator, sizeof(identyfikator), "%d", numer);
@@ -76,17 +82,26 @@ static pid_t utworz_robotnice_pojedyncza(int numer, int id_pamieci) {
 		perror("execl");
 		_exit(EXIT_FAILURE);
 	}
+	robotnica->identyfikator = numer;
+	robotnica->pid = pid;
 	return pid;
 }
 
-int utworz_robotnice(int M, int id_pamieci) {
+int utworz_robotnice(int M, int id_pamieci, StanMrowiska *stan) {
 	int utworzone = 0;
+	int id = stan->id_semaforow;
 	fflush(stdout);
 	for (int i = 0; i < M; i++) {
-		if (utworz_robotnice_pojedyncza(i + 1, id_pamieci) == -1) {
+		if (zablokuj_stan(id) == -1) {
 			break;
 		}
-		utworzone++;
+		pid_t pid = utworz_robotnice_pojedyncza(i + 1, id_pamieci, stan);
+		if (pid > 0) {
+			utworzone++;
+		}
+		if (odblokuj_stan(id) == -1 || pid == -1) {
+			break;
+		}
 	}
 	return utworzone;
 }
@@ -109,14 +124,21 @@ pid_t utworz_krolowa(int id_pamieci) {
 	return pid;
 }
 
-static int aktualizuj_populacje(StanMrowiska *stan, int liczba) {
+static int aktualizuj_populacje(StanMrowiska *stan, int liczba, pid_t zakonczona) {
 	int id = stan->id_semaforow;
+	int wynik = 0;
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
+	if (zakonczona > 0 && wyrejestruj_robotnice(stan, zakonczona) == -1) {
+		wynik = -1;
+	}
 	stan->liczba_robotnic = liczba;
 	stan->start_robotnic_zakonczony = 1;
-	return odblokuj_stan(id);
+	if (odblokuj_stan(id) == -1) {
+		return -1;
+	}
+	return wynik;
 }
 
 static int anuluj_inkubacje(StanMrowiska *stan) {
@@ -164,7 +186,7 @@ static int obsluz_rozrod(StanMrowiska *stan, int id_pamieci, int *utworzone, lon
 			return -1;
 		}
 		numer = (int)*nastepny;
-		pid = utworz_robotnice_pojedyncza(numer, id_pamieci);
+		pid = utworz_robotnice_pojedyncza(numer, id_pamieci, stan);
 		if (pid > 0) {
 			(*nastepny)++;
 			(*utworzone)++;
@@ -232,7 +254,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 	int koniec_krolowej = 0;
 	long long nastepny = (long long)stan->M_poczatkowe + 1;
 
-	if (aktualizuj_populacje(stan, utworzone) == -1) {
+	if (aktualizuj_populacje(stan, utworzone, 0) == -1) {
 		wynik = EXIT_FAILURE;
 		zatrzymanie = 1;
 	}
@@ -265,7 +287,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				}
 			} else {
 				utworzone--;
-				if (aktualizuj_populacje(stan, utworzone) == -1) {
+				if (aktualizuj_populacje(stan, utworzone, pid) == -1) {
 					wynik = EXIT_FAILURE;
 					zatrzymanie = 1;
 				}
