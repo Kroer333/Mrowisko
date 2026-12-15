@@ -17,6 +17,7 @@ bin/main: \
 	src/spichlerz.c \
 	src/szyby.c \
 	src/rejestr.c \
+	src/odzyskiwanie.c \
 	include/procesy.h \
 	include/parametry.h \
 	include/zasoby.h \
@@ -28,7 +29,8 @@ bin/main: \
 	include/rozrod.h \
 	include/spichlerz.h \
 	include/szyby.h \
-	include/rejestr.h
+	include/rejestr.h \
+	include/odzyskiwanie.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
@@ -208,6 +210,28 @@ bin/test_sledzenia: \
 test-sledzenia: bin/test_sledzenia
 	./bin/test_sledzenia
 
+#testy odzyskiwania zasobow
+bin/test_odzyskiwania: \
+	tests/test_odzyskiwania.c \
+	src/odzyskiwanie.c \
+	src/rejestr.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	include/odzyskiwanie.h \
+	include/rejestr.h \
+	include/pamiec.h \
+	include/semafory.h \
+	include/spichlerz.h \
+	include/szyby.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-odzyskiwania: bin/test_odzyskiwania
+	./bin/test_odzyskiwania
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -219,7 +243,8 @@ test: \
 	test-ewakuacji \
 	test-zamkniecia \
 	test-rejestru \
-	test-sledzenia
+	test-sledzenia \
+	test-odzyskiwania
 
 clean:
 	rm -rf bin
@@ -237,4 +262,5 @@ clean:
 	test-ewakuacji \
 	test-zamkniecia \
 	test-rejestru \
-	test-sledzenia
+	test-sledzenia \
+	test-odzyskiwania

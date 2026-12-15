@@ -16,6 +16,7 @@
 #include "spichlerz.h"
 #include "szyby.h"
 #include "rejestr.h"
+#include "odzyskiwanie.h"
 
 #define CZAS_ZAMKNIECIA 5
 
@@ -125,19 +126,27 @@ pid_t utworz_krolowa(int id_pamieci) {
 	return pid;
 }
 
-static int aktualizuj_populacje(StanMrowiska *stan, int liczba, pid_t zakonczona) {
+static int aktualizuj_populacje(StanMrowiska *stan, int liczba, pid_t zakonczona, int awaria) {
 	int id = stan->id_semaforow;
 	int wynik = 0;
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
-	if (zakonczona > 0 && wyrejestruj_robotnice(stan, zakonczona) == -1) {
-		wynik = -1;
+	if (zakonczona > 0) {
+		wynik = usun_zakonczona_robotnice(stan, zakonczona, awaria);
 	}
 	stan->liczba_robotnic = liczba;
 	stan->start_robotnic_zakonczony = 1;
 	if (odblokuj_stan(id) == -1) {
 		return -1;
+	}
+	if (wynik == 1) {
+		char wpis[128];
+		snprintf(wpis, sizeof(wpis), "[ODZYSKIWANIE] Odzyskano zasoby po robotnicy PID %d.\n", (int)zakonczona);
+		printf("%s", wpis);
+		if (zapisz_log(wpis) == -1) {
+			return -1;
+		}
 	}
 	return wynik;
 }
@@ -255,7 +264,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 	int koniec_krolowej = 0;
 	long long nastepny = (long long)stan->M_poczatkowe + 1;
 
-	if (aktualizuj_populacje(stan, utworzone, 0) == -1) {
+	if (aktualizuj_populacje(stan, utworzone, 0, 0) == -1) {
 		wynik = EXIT_FAILURE;
 		zatrzymanie = 1;
 	}
@@ -279,7 +288,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				perror("waitpid");
 				return EXIT_FAILURE;
 			}
-
+			int awaria = !WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS;
 			const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
 			if (pid == krolowa) {
 				krolowa = 0;
@@ -288,13 +297,13 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				}
 			} else {
 				utworzone--;
-				if (aktualizuj_populacje(stan, utworzone, pid) == -1) {
+				if (aktualizuj_populacje(stan, utworzone, pid, awaria) != 0) {
 					wynik = EXIT_FAILURE;
 					zatrzymanie = 1;
 				}
 			}
 
-			if (!WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS) {
+			if (awaria) {
 				fprintf(stderr, "[MAIN] %s %d zakonczyla prace niepoprawnie.\n", nazwa, (int)pid);
 				wynik = EXIT_FAILURE;
 				zatrzymanie = 1;

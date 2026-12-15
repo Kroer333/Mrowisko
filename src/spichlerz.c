@@ -12,7 +12,7 @@ static int odswiez_blokade_ewakuacji(StanMrowiska *stan) {
 	return ustaw_blokade_ewakuacji(stan->id_semaforow, pozostajace <= stan->K_aktualne);
 }
 
-static int odswiez_blokady_spichlerza(StanMrowiska *stan) {
+int odswiez_blokady_spichlerza(StanMrowiska *stan) {
 	if (ustaw_blokade_wejscia(stan->id_semaforow, stan->liczba_w_spichlerzu >= stan->K_aktualne) == -1) {
 		return -1;
 	}
