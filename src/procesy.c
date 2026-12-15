@@ -83,6 +83,7 @@ static pid_t utworz_robotnice_pojedyncza(int numer, int id_pamieci, StanMrowiska
 		_exit(EXIT_FAILURE);
 	}
 	robotnica->identyfikator = numer;
+	robotnica->etap = ROBOTNICA_POWIERZCHNIA;
 	robotnica->pid = pid;
 	return pid;
 }

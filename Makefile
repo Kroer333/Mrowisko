@@ -190,6 +190,24 @@ bin/test_rejestru: \
 test-rejestru: bin/test_rejestru
 	./bin/test_rejestru
 
+#testy sledzenia zasobow robotnic
+bin/test_sledzenia: \
+	tests/test_sledzenia.c \
+	src/pamiec.c \
+	src/semafory.c \
+	src/spichlerz.c \
+	src/szyby.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/spichlerz.h \
+	include/szyby.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-sledzenia: bin/test_sledzenia
+	./bin/test_sledzenia
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -200,7 +218,8 @@ test: \
 	test-pojemnosci \
 	test-ewakuacji \
 	test-zamkniecia \
-	test-rejestru
+	test-rejestru \
+	test-sledzenia
 
 clean:
 	rm -rf bin
@@ -217,4 +236,5 @@ clean:
 	test-pojemnosci \
 	test-ewakuacji \
 	test-zamkniecia \
-	test-rejestru
+	test-rejestru \
+	test-sledzenia

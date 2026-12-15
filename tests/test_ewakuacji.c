@@ -41,7 +41,7 @@ static int test_ewakuacji(StanMrowiska *stan) {
 	}
 	if (pid == 0) {
 		alarm(12);
-		int wynik = oczekuj_na_wyladunek(stan, 8);
+		int wynik = oczekuj_na_wyladunek(stan, 8, NULL);
 		_exit(wynik == 1 ? EXIT_SUCCESS : EXIT_FAILURE);
 	}
 
@@ -73,16 +73,16 @@ static int test_ewakuacji(StanMrowiska *stan) {
 	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || po != 1) {
 		return -1;
 	}
-	if (oczekuj_na_wyladunek(stan, 5) != 1 || stan->liczba_wychodzacych != 2) {
+	if (oczekuj_na_wyladunek(stan, 5, NULL) != 1 || stan->liczba_wychodzacych != 2) {
 		return -1;
 	}
-	if (oczekuj_na_wyladunek(stan, 1) != 0 || stan->liczba_wychodzacych != 3) {
+	if (oczekuj_na_wyladunek(stan, 1, NULL) != 0 || stan->liczba_wychodzacych != 3) {
 		return -1;
 	}
 	printf("[TEST] Kontrola liczby ewakuowanych robotnic: OK\n");
 
 	for (int i = 2; i >= 0; i--) {
-		if (opusc_spichlerz_po_wyjsciu(stan) != i || stan->liczba_wychodzacych != i) {
+		if (opusc_spichlerz_po_wyjsciu(stan, NULL) != i || stan->liczba_wychodzacych != i) {
 			return -1;
 		}
 		if (sprawdz_blokade(stan->id_semaforow, 1, i > 0) == -1) {

@@ -88,14 +88,17 @@ int odswiez_blokady_szybow(StanMrowiska *stan) {
 	return ustaw_blokady_szybow(stan->id_semaforow, wejscie, wyjscie);
 }
 
-static int zmien_liczbe_oczekujacych(StanMrowiska *stan, int zmiana) {
+static int zmien_liczbe_oczekujacych(StanMrowiska *stan, int zmiana, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
 	int wynik = 0;
-
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
-	if ((zmiana == 1 && stan->oczekujace_na_wyjscie == INT_MAX) || (zmiana == -1 && stan->oczekujace_na_wyjscie <= 0)) {
+	int oczekiwany = zmiana == 1 ? ROBOTNICA_WYCHODZI : ROBOTNICA_OCZEKUJE_NA_WYJSCIE;
+	if (robotnica != NULL && robotnica->etap != oczekiwany) {
+		fprintf(stderr, "[SZYB] Niepoprawny etap oczekujacej robotnicy.\n");
+		wynik = -1;
+	} else if ((zmiana == 1 && stan->oczekujace_na_wyjscie == INT_MAX) || (zmiana == -1 && stan->oczekujace_na_wyjscie <= 0)) {
 		fprintf(stderr, "[SZYB] Niepoprawna liczba oczekujacych.\n");
 		wynik = -1;
 	} else {
@@ -104,6 +107,8 @@ static int zmien_liczbe_oczekujacych(StanMrowiska *stan, int zmiana) {
 			stan->oczekujace_na_wyjscie -= zmiana;
 			odswiez_blokady_szybow(stan);
 			wynik = -1;
+		} else if (robotnica != NULL) {
+			robotnica->etap = zmiana == 1 ? ROBOTNICA_OCZEKUJE_NA_WYJSCIE : ROBOTNICA_WYCHODZI;
 		}
 	}
 	if (odblokuj_stan(id) == -1) {
@@ -112,19 +117,21 @@ static int zmien_liczbe_oczekujacych(StanMrowiska *stan, int zmiana) {
 	return wynik;
 }
 
-int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
+int zajmij_szyb_wyjsciowy(StanMrowiska *stan, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
 	int numer;
 	int wynik = -1;
-
-	if (zmien_liczbe_oczekujacych(stan, 1) == -1) {
+	if (zmien_liczbe_oczekujacych(stan, 1, robotnica) == -1) {
 		return -1;
 	}
 	if (zablokuj_stan_gdy_wyjscie(id) == -1) {
-		zmien_liczbe_oczekujacych(stan, -1);
+		zmien_liczbe_oczekujacych(stan, -1, robotnica);
 		return -1;
 	}
 	stan->oczekujace_na_wyjscie--;
+	if (robotnica != NULL) {
+		robotnica->etap = ROBOTNICA_WYCHODZI;
+	}
 	if (stan->koniec_po_Tk) {
 		int wynik_konca = odswiez_blokady_szybow(stan);
 		if (odblokuj_stan(id) == -1 || wynik_konca == -1) {
@@ -132,15 +139,16 @@ int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
 		}
 		return SZYB_KONIEC_PO_TK;
 	}
-
 	if (wybierz_szyb(stan, SZYB_NA_POWIERZCHNIE, &numer) == 0) {
 		StanSzybu poprzedni = stan->szyby[numer];
-
 		if (wejdz_do_szybu(&stan->szyby[numer], SZYB_NA_POWIERZCHNIE) == 0) {
 			if (odswiez_blokady_szybow(stan) == -1) {
 				stan->szyby[numer] = poprzedni;
 			} else {
 				wynik = numer;
+				if (robotnica != NULL) {
+					robotnica->etap = ROBOTNICA_SZYB_WYJSCIOWY + numer;
+				}
 			}
 		}
 	}
@@ -154,7 +162,7 @@ int zajmij_szyb_wyjsciowy(StanMrowiska *stan) {
 	return wynik;
 }
 
-int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek, int *nowa_przepustowosc) {
+int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek, int *nowa_przepustowosc, StanRobotnicy *robotnica) {
 	*nowa_przepustowosc = 0;
 	if (numer < 0 || numer >= LICZBA_SZYBOW) {
 		fprintf(stderr, "[SZYB] Niepoprawny numer szybu.\n");
@@ -164,9 +172,18 @@ int zwolnij_szyb(StanMrowiska *stan, int numer, KierunekSzybu kierunek, int *now
 	if (zablokuj_stan(id) == -1) {
 		return -1;
 	}
+	int oczekiwany = (kierunek == SZYB_DO_WNETRZA ? ROBOTNICA_SZYB_WEJSCIOWY : ROBOTNICA_SZYB_WYJSCIOWY) + numer;
+	if (robotnica != NULL && robotnica->etap != oczekiwany) {
+		fprintf(stderr, "[SZYB] Robotnica nie posiada rezerwacji tego szybu.\n");
+		odblokuj_stan(id);
+		return -1;
+	}
 	StanSzybu *szyb = &stan->szyby[numer];
 	int wynik = opusc_szyb(szyb, kierunek);
 	if (wynik == 0) {
+		if (robotnica != NULL) {
+			robotnica->etap = kierunek == SZYB_DO_WNETRZA ? ROBOTNICA_SPICHLERZ : ROBOTNICA_WYCHODZI;
+		}
 		if (szyb->otwarty && szyb->liczba_w_szybie == 0) {
 			if (szyb->przepustowosc >= MAKS_PRZEPUSTOWOSC_SZYBU) {
 				szyb->przepustowosc = MIN_PRZEPUSTOWOSC_SZYBU;

@@ -143,7 +143,7 @@ static int test_dynamicznej_przepustowosci(void) {
 	}
 	for (int i = 0; i < 3; i++) {
 		if (wejdz_do_szybu(&stan.szyby[0], SZYB_DO_WNETRZA) != 0 ||
-			zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &nowa_przepustowosc) != 0 ||
+			zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &nowa_przepustowosc, NULL) != 0 ||
 			nowa_przepustowosc != oczekiwane[i] ||
 			stan.szyby[0].przepustowosc != oczekiwane[i]) {
 			wynik = -1;
@@ -190,7 +190,7 @@ static int test_zamykania_szybow(void) {
 		if (wejdz_do_szybu(&stan.szyby[0], SZYB_NA_POWIERZCHNIE) != 1) {
 			break;
 		}
-		if (zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &przepustowosc) != 0) {
+		if (zwolnij_szyb(&stan, 0, SZYB_DO_WNETRZA, &przepustowosc, NULL) != 0) {
 			break;
 		}
 		if (stan.szyby[0].liczba_w_szybie != 0 || stan.szyby[0].kierunek != SZYB_BEZ_KIERUNKU) {
@@ -223,7 +223,7 @@ static int test_zamykania_szybow(void) {
 		if (uruchom_koniec_po_Tk(&stan) == -1 || !stan.koniec_po_Tk) {
 			break;
 		}
-		if (zajmij_szyb_wyjsciowy(&stan) != SZYB_KONIEC_PO_TK) {
+		if (zajmij_szyb_wyjsciowy(&stan, NULL) != SZYB_KONIEC_PO_TK) {
 			break;
 		}
 		if (stan.oczekujace_na_wyjscie != 0) {

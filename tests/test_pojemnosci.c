@@ -42,10 +42,10 @@ static int test_redukcji(StanMrowiska *stan) {
 	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || przed != 1 || po != 1 || sprawdz_stan(stan, 1, 2, 1) == -1) {
 		return -1;
 	}
-	if (opusc_spichlerz(stan) != 1 || sprawdz_stan(stan, 1, 1, 1) == -1) {
+	if (opusc_spichlerz(stan, NULL) != 1 || sprawdz_stan(stan, 1, 1, 1) == -1) {
 		return -1;
 	}
-	if (opusc_spichlerz(stan) != 0 || sprawdz_stan(stan, 1, 0, 0) == -1) {
+	if (opusc_spichlerz(stan, NULL) != 0 || sprawdz_stan(stan, 1, 0, 0) == -1) {
 		return -1;
 	}
 	return 0;

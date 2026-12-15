@@ -19,7 +19,7 @@ static int odswiez_blokady_spichlerza(StanMrowiska *stan) {
 	return odswiez_blokade_ewakuacji(stan);
 }
 
-int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
+int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
 	int wynik = zablokuj_stan_gdy_wolne(id, Tc);
 	if (wynik == 1) {
@@ -28,6 +28,12 @@ int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
 	if (wynik == -1) {
 		return -1;
 	}
+	if (robotnica != NULL && robotnica->etap != ROBOTNICA_POWIERZCHNIA) {
+		fprintf(stderr, "[SPICHLERZ] Robotnica posiada juz rezerwacje.\n");
+		odblokuj_stan(id);
+		return -1;
+	}
+
 	if (stan->liczba_w_spichlerzu >= stan->K_aktualne) {
 		fprintf(stderr, "[SPICHLERZ] Niepoprawny stan pojemnosci.\n");
 		odblokuj_stan(id);
@@ -52,15 +58,24 @@ int wejdz_do_spichlerza(StanMrowiska *stan, int Tc, int *numer) {
 		odblokuj_stan(id);
 		return -1;
 	}
+	if (robotnica != NULL) {
+		robotnica->etap = ROBOTNICA_SZYB_WEJSCIOWY + *numer;
+	}
 	if (odblokuj_stan(id) == -1) {
 		return -1;
 	}
 	return liczba;
 }
 
-static int zakoncz_pobyt(StanMrowiska *stan, int zgloszone_wyjscie) {
+static int zakoncz_pobyt(StanMrowiska *stan, int zgloszone_wyjscie, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
 	if (zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	int oczekiwany = zgloszone_wyjscie ? ROBOTNICA_WYCHODZI : ROBOTNICA_SPICHLERZ;
+	if (robotnica != NULL && robotnica->etap != oczekiwany) {
+		fprintf(stderr, "[SPICHLERZ] Niepoprawny etap robotnicy przy zwalnianiu miejsca.\n");
+		odblokuj_stan(id);
 		return -1;
 	}
 	if (stan->liczba_w_spichlerzu <= 0 ||
@@ -84,18 +99,21 @@ static int zakoncz_pobyt(StanMrowiska *stan, int zgloszone_wyjscie) {
 		odblokuj_stan(id);
 		return -1;
 	}
+	if (robotnica != NULL) {
+		robotnica->etap = ROBOTNICA_POWIERZCHNIA;
+	}
 	if (odblokuj_stan(id) == -1) {
 		return -1;
 	}
 	return liczba;
 }
 
-int opusc_spichlerz(StanMrowiska *stan) {
-	return zakoncz_pobyt(stan, 0);
+int opusc_spichlerz(StanMrowiska *stan, StanRobotnicy *robotnica) {
+	return zakoncz_pobyt(stan, 0, robotnica);
 }
 
-int opusc_spichlerz_po_wyjsciu(StanMrowiska *stan) {
-	return zakoncz_pobyt(stan, 1);
+int opusc_spichlerz_po_wyjsciu(StanMrowiska *stan, StanRobotnicy *robotnica) {
+	return zakoncz_pobyt(stan, 1, robotnica);
 }
 
 static int ustaw_pojemnosc_spichlerza(StanMrowiska *stan, int nowa) {
@@ -140,13 +158,18 @@ int zmniejsz_pojemnosc_spichlerza(StanMrowiska *stan, int *przed, int *po) {
 	return wynik;
 }
 
-int oczekuj_na_wyladunek(StanMrowiska *stan, int Di) {
+int oczekuj_na_wyladunek(StanMrowiska *stan, int Di, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
 	int wynik = Di > 0 ? zablokuj_stan_gdy_ewakuacja(id, Di) : 1;
 	if (wynik == -1) {
 		return -1;
 	}
 	if (wynik == 1 && zablokuj_stan(id) == -1) {
+		return -1;
+	}
+	if (robotnica != NULL && robotnica->etap != ROBOTNICA_SPICHLERZ) {
+		fprintf(stderr, "[SPICHLERZ] Robotnica nie znajduje sie w spichlerzu.\n");
+		odblokuj_stan(id);
 		return -1;
 	}
 	if (stan->liczba_wychodzacych < 0 || stan->liczba_wychodzacych >= stan->liczba_w_spichlerzu) {
@@ -161,6 +184,9 @@ int oczekuj_na_wyladunek(StanMrowiska *stan, int Di) {
 		odswiez_blokade_ewakuacji(stan);
 		odblokuj_stan(id);
 		return -1;
+	}
+	if (robotnica != NULL) {
+		robotnica->etap = ROBOTNICA_WYCHODZI;
 	}
 	if (odblokuj_stan(id) == -1) {
 		return -1;

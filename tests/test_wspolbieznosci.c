@@ -26,21 +26,21 @@ static int oczekuj_na_test(void) {
 static int wykonaj_cykl_testowy(StanMrowiska *stan) {
 	int numer;
 	int przepustowosc;
-	int liczba = wejdz_do_spichlerza(stan, 8, &numer);
+	int liczba = wejdz_do_spichlerza(stan, 8, &numer, NULL);
 	if (liczba <= 0 || liczba > stan->K_aktualne || numer != 0) {
 		return -1;
 	}
-	if (zwolnij_szyb(stan, numer, SZYB_DO_WNETRZA, &przepustowosc) == -1) {
+	if (zwolnij_szyb(stan, numer, SZYB_DO_WNETRZA, &przepustowosc, NULL) == -1) {
 		return -1;
 	}
-	numer = zajmij_szyb_wyjsciowy(stan);
+	numer = zajmij_szyb_wyjsciowy(stan, NULL);
 	if (numer != 0) {
 		return -1;
 	}
-	if (zwolnij_szyb(stan, numer, SZYB_NA_POWIERZCHNIE, &przepustowosc) == -1) {
+	if (zwolnij_szyb(stan, numer, SZYB_NA_POWIERZCHNIE, &przepustowosc, NULL) == -1) {
 		return -1;
 	}
-	return opusc_spichlerz(stan) >= 0 ? 0 : -1;
+	return opusc_spichlerz(stan, NULL) >= 0 ? 0 : -1;
 }
 
 static int test_timeout(StanMrowiska *stan) {
@@ -52,7 +52,7 @@ static int test_timeout(StanMrowiska *stan) {
 	if (pid == 0) {
 		alarm(12);
 		int numer;
-		int wynik = wejdz_do_spichlerza(stan, 2, &numer);
+		int wynik = wejdz_do_spichlerza(stan, 2, &numer, NULL);
 		_exit(wynik == SPICHLERZ_PRZEKROCZONO_CZAS ? EXIT_SUCCESS : EXIT_FAILURE);
 	}
 	return oczekuj_na_test();
@@ -83,8 +83,8 @@ static int test_odblokowania(StanMrowiska *stan) {
 	}
 	int wynik = -1;
 	int przepustowosc;
-	if (oczekuje && zwolnij_szyb(stan, 0, SZYB_NA_POWIERZCHNIE, &przepustowosc) == 0) {
-		if (opusc_spichlerz(stan) >= 0) {
+	if (oczekuje && zwolnij_szyb(stan, 0, SZYB_NA_POWIERZCHNIE, &przepustowosc, NULL) == 0) {
+		if (opusc_spichlerz(stan, NULL) >= 0) {
 			wynik = 0;
 		}
 	}

@@ -52,6 +52,7 @@ int utworz_pamiec(int *id, StanMrowiska **stan, int M, int K) {
 	for (int i = 0; i < M; i++) {
 		(*stan)->robotnice[i].pid = 0;
 		(*stan)->robotnice[i].identyfikator = 0;
+		(*stan)->robotnice[i].etap = ROBOTNICA_POWIERZCHNIA;
 	}
 
 	return 0;

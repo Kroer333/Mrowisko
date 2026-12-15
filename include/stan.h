@@ -21,9 +21,19 @@ typedef struct {
 	KierunekSzybu kierunek;
 } StanSzybu;
 
+typedef enum {
+	ROBOTNICA_POWIERZCHNIA = 0,
+	ROBOTNICA_SPICHLERZ,
+	ROBOTNICA_WYCHODZI,
+	ROBOTNICA_OCZEKUJE_NA_WYJSCIE,
+	ROBOTNICA_SZYB_WEJSCIOWY,
+	ROBOTNICA_SZYB_WYJSCIOWY = ROBOTNICA_SZYB_WEJSCIOWY + LICZBA_SZYBOW
+} EtapRobotnicy;
+
 typedef struct {
 	pid_t pid;
 	int identyfikator;
+	int etap;
 } StanRobotnicy;
 
 typedef struct {
