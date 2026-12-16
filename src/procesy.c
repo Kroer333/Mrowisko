@@ -258,15 +258,79 @@ static int obsluz_zdarzenie_przyrody(StanMrowiska *stan, int sygnal, const sigin
 	return zapisz_log(wpis);
 }
 
+static int zatrzymaj_potomka(pid_t pid) {
+	if (pid <= 0) {
+		return 0;
+	}
+	pid_t wynik;
+	int status;
+	do {
+		wynik = waitpid(pid, &status, WNOHANG);
+	} while (wynik == -1 && errno == EINTR);
+	if (wynik == -1) {
+		if (errno == ECHILD) {
+			return 0;
+		}
+		perror("waitpid");
+		return -1;
+	}
+	if (wynik == 0 && kill(pid, SIGKILL) == -1 && errno != ESRCH) {
+		perror("kill");
+		return -1;
+	}
+	return 0;
+}
+
+static int awaryjne_zakonczenie(StanMrowiska *stan, pid_t krolowa) {
+	fprintf(stderr, "[MAIN] Rozpoczeto awaryjne zakonczenie symulacji.\n");
+	alarm(0);
+	if (zatrzymaj_potomka(krolowa) == -1) {
+		fprintf(stderr, "[MAIN] Nie udalo sie zatrzymac krolowej.\n");
+	}
+	for (int i = 0; i < stan->liczba_miejsc_robotnic; i++) {
+		if (zatrzymaj_potomka(stan->robotnice[i].pid) == -1) {
+			fprintf(stderr, "[MAIN] Nie udalo sie zatrzymac robotnicy.\n");
+		}
+	}
+	while (1) {
+		pid_t pid = waitpid(-1, NULL, 0);
+		if (pid > 0) {
+			continue;
+		}
+		if (errno == EINTR) {
+			continue;
+		}
+		if (errno != ECHILD) {
+			perror("waitpid");
+			return EXIT_FAILURE;
+		}
+		break;
+	}
+	for (int i = 0; i < stan->liczba_miejsc_robotnic; i++) {
+		stan->robotnice[i] = (StanRobotnicy){0};
+	}
+	stan->liczba_robotnic = 0;
+	stan->liczba_larw = 0;
+	if (odtworz_rezerwacje(stan) == -1) {
+		fprintf(stderr, "[MAIN] Nie udalo sie odtworzyc stanu zasobow.\n");
+	}
+	if (zapisz_log("[MAIN] Zakonczono symulacje awaryjnie.\n") == -1) {
+		fprintf(stderr, "[MAIN] Nie udalo sie zapisac informacji o awarii.\n");
+	}
+	return EXIT_FAILURE;
+}
+
 int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_pamieci, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
 	int zatrzymanie = utworzone != stan->M_poczatkowe;
 	int koniec_krolowej = 0;
 	long long nastepny = (long long)stan->M_poczatkowe + 1;
 
+	if (krolowa < 0 || utworzone != stan->M_poczatkowe) {
+		return awaryjne_zakonczenie(stan, krolowa);
+	}
 	if (aktualizuj_populacje(stan, utworzone, 0, 0) == -1) {
-		wynik = EXIT_FAILURE;
-		zatrzymanie = 1;
+		return awaryjne_zakonczenie(stan, krolowa);
 	}
 
 	while (utworzone > 0 || krolowa > 0) {
@@ -286,18 +350,22 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 					break;
 				}
 				perror("waitpid");
-				return EXIT_FAILURE;
+				return awaryjne_zakonczenie(stan, krolowa);
 			}
 			int awaria = !WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS;
 			const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
 			if (pid == krolowa) {
 				krolowa = 0;
 				if (anuluj_inkubacje(stan) == -1) {
-					wynik = EXIT_FAILURE;
+					return awaryjne_zakonczenie(stan, krolowa);
 				}
 			} else {
 				utworzone--;
-				if (aktualizuj_populacje(stan, utworzone, pid, awaria) != 0) {
+				int odzyskano = aktualizuj_populacje(stan, utworzone, pid, awaria);
+				if (odzyskano == -1) {
+					return awaryjne_zakonczenie(stan, krolowa);
+				}
+				if (odzyskano == 1) {
 					wynik = EXIT_FAILURE;
 					zatrzymanie = 1;
 				}
@@ -315,11 +383,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 		if (zatrzymanie && krolowa > 0 && !koniec_krolowej && (!stan->zamknieto_mrowisko || stan->koniec_po_Tk)) {
 			koniec_krolowej = 1;
 			if (zakoncz_krolowa(stan->id_semaforow) == -1) {
-				wynik = EXIT_FAILURE;
-				if (kill(krolowa, SIGTERM) == -1 && errno != ESRCH) {
-					perror("kill");
-					return EXIT_FAILURE;
-				}
+				return awaryjne_zakonczenie(stan, krolowa);
 			}
 		}
 
@@ -328,9 +392,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 		}
 		if (!zatrzymanie && krolowa > 0) {
 			if (obsluz_rozrod(stan, id_pamieci, &utworzone, &nastepny) == -1) {
-				wynik = EXIT_FAILURE;
-				zatrzymanie = 1;
-				continue;
+				return awaryjne_zakonczenie(stan, krolowa);
 			}
 		}
 
@@ -343,7 +405,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 					wynik = EXIT_FAILURE;
 				}
 				if (uruchom_koniec_po_Tk(stan) == -1) {
-					wynik = EXIT_FAILURE;
+					return awaryjne_zakonczenie(stan, krolowa);
 				}
 				zatrzymanie = 1;
 			}
@@ -354,23 +416,22 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				continue;
 			}
 			perror("sigwaitinfo");
-			return EXIT_FAILURE;
+			return awaryjne_zakonczenie(stan, krolowa);
 		}
-
 		if (sygnal == SIGUSR1 || sygnal == SIGUSR2 || sygnal == SIGRTMIN) {
 			if (!zatrzymanie && obsluz_zdarzenie_przyrody(stan, sygnal, &informacje) == -1) {
-				wynik = EXIT_FAILURE;
-				zatrzymanie = 1;
+				return awaryjne_zakonczenie(stan, krolowa);
 			}
 			continue;
 		}
 
 		if (sygnal == SIGINT || sygnal == SIGTERM) {
-			if (!zatrzymanie) {
-				printf("[MAIN] Zatrzymywanie reprodukcji. Oczekiwanie na robotnice.\n");
-				if (zapisz_log("[MAIN] Rozpoczeto kontrolowane zatrzymanie.\n") == -1) {
-					wynik = EXIT_FAILURE;
-				}
+			if (zatrzymanie) {
+				return awaryjne_zakonczenie(stan, krolowa);
+			}
+			printf("[MAIN] Zatrzymywanie reprodukcji. Oczekiwanie na robotnice.\n");
+			if (zapisz_log("[MAIN] Rozpoczeto kontrolowane zatrzymanie.\n") == -1) {
+				wynik = EXIT_FAILURE;
 			}
 			zatrzymanie = 1;
 		}
