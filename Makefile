@@ -232,6 +232,10 @@ bin/test_odzyskiwania: \
 test-odzyskiwania: bin/test_odzyskiwania
 	./bin/test_odzyskiwania
 
+#test awaryjnego zakonczenia
+test-awaryjnego-zakonczenia: all
+	bash tests/test_awaryjnego_zakonczenia.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -244,7 +248,8 @@ test: \
 	test-zamkniecia \
 	test-rejestru \
 	test-sledzenia \
-	test-odzyskiwania
+	test-odzyskiwania \
+	test_awaryjnego_zakonczenia
 
 clean:
 	rm -rf bin
@@ -263,4 +268,5 @@ clean:
 	test-zamkniecia \
 	test-rejestru \
 	test-sledzenia \
-	test-odzyskiwania
+	test-odzyskiwania \
+	test_awaryjnego_zakonczenia
