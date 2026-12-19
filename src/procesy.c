@@ -22,37 +22,73 @@
 
 static sigset_t maska_glowna;
 static sigset_t maska_potomka;
+static sigset_t maska_oczekiwania;
 
-static void obsluz_sygnal(int sygnal) {
-	(void)sygnal;
+static volatile sig_atomic_t odebrany_sygnal;
+static volatile sig_atomic_t odebrany_kod;
+static volatile sig_atomic_t odebrana_wartosc;
+
+static void obsluz_sygnal(int sygnal, siginfo_t *informacje, void *kontekst) {
+	(void)kontekst;
+	odebrany_kod = informacje->si_code;
+	odebrana_wartosc = informacje->si_code == SI_QUEUE ? informacje->si_value.sival_int : 0;
+	odebrany_sygnal = sygnal;
 }
 
 int przygotuj_sygnaly_procesow(void) {
-	if (sigemptyset(&maska_glowna) == -1 || sigaddset(&maska_glowna, SIGCHLD) == -1 || sigaddset(&maska_glowna, SYGNAL_ROZRODU) == -1 || sigaddset(&maska_glowna, SIGINT) == -1 || sigaddset(&maska_glowna, SIGTERM) == -1) {
-		perror("sigset");
+	const int sygnaly[] = {SIGCHLD, SYGNAL_ROZRODU, SIGINT, SIGTERM, SIGUSR1, SIGUSR2, SIGRTMIN, SIGALRM};
+	if (sigemptyset(&maska_glowna) == -1) {
+		perror("sigemptyset");
 		return -1;
 	}
-	if (sigaddset(&maska_glowna, SIGUSR1) == -1 || sigaddset(&maska_glowna, SIGUSR2) == -1 || sigaddset(&maska_glowna, SIGRTMIN) == -1 || sigaddset(&maska_glowna, SIGALRM) == -1) {
-		perror("sigaddset");
-		return -1;
+	for (size_t i = 0; i < sizeof(sygnaly) / sizeof(sygnaly[0]); i++) {
+		if (sigaddset(&maska_glowna, sygnaly[i]) == -1) {
+			perror("sigaddset");
+			return -1;
+		}
 	}
 	if (sigprocmask(SIG_BLOCK, &maska_glowna, &maska_potomka) == -1) {
 		perror("sigprocmask");
 		return -1;
+	}
+	maska_oczekiwania = maska_potomka;
+	for (size_t i = 0; i < sizeof(sygnaly) / sizeof(sygnaly[0]); i++) {
+		if (sigdelset(&maska_oczekiwania, sygnaly[i]) == -1) {
+			perror("sigdelset");
+			return -1;
+		}
 	}
 	if (sigaddset(&maska_potomka, SIGINT) == -1) {
 		perror("sigaddset");
 		return -1;
 	}
 	struct sigaction akcja = {0};
-	akcja.sa_handler = obsluz_sygnal;
-	akcja.sa_flags = SA_NOCLDSTOP;
-	if (sigemptyset(&akcja.sa_mask) == -1 || sigaction(SIGCHLD, &akcja, NULL) == -1 || sigaction(SIGINT, &akcja, NULL) == -1 || sigaction(SIGTERM, &akcja, NULL) == -1) {
-		perror("sigaction");
-		return -1;
+	akcja.sa_sigaction = obsluz_sygnal;
+	akcja.sa_flags = SA_SIGINFO | SA_NOCLDSTOP;
+	akcja.sa_mask = maska_glowna;
+
+	for (size_t i = 0; i < sizeof(sygnaly) / sizeof(sygnaly[0]); i++) {
+		if (sigaction(sygnaly[i], &akcja, NULL) == -1) {
+			perror("sigaction");
+			return -1;
+		}
 	}
 	return 0;
 }
+
+static int oczekuj_na_sygnal(siginfo_t *informacje) {
+	odebrany_sygnal = 0;
+	while (odebrany_sygnal == 0) {
+		if (sigsuspend(&maska_oczekiwania) == -1 && errno != EINTR) {
+			return -1;
+		}
+	}
+	*informacje = (siginfo_t){0};
+	informacje->si_code = odebrany_kod;
+	informacje->si_value.sival_int = odebrana_wartosc;
+	return odebrany_sygnal;
+}
+
 
 static void przywroc_maske_potomka(void) {
 	if (sigprocmask(SIG_SETMASK, &maska_potomka, NULL) == -1) {
@@ -397,7 +433,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 		}
 
 		siginfo_t informacje;
-		int sygnal = sigwaitinfo(&maska_glowna, &informacje);
+		int sygnal = oczekuj_na_sygnal(&informacje);
 		if (sygnal == SIGALRM) {
 			if (stan->zamknieto_mrowisko && !stan->koniec_po_Tk) {
 				printf("[MAIN] Uplynal czas Tk. Konczenie pracy mrowiska.\n");
@@ -415,7 +451,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 			if (errno == EINTR) {
 				continue;
 			}
-			perror("sigwaitinfo");
+			perror("sigsuspend");
 			return awaryjne_zakonczenie(stan, krolowa);
 		}
 		if (sygnal == SIGUSR1 || sygnal == SIGUSR2 || sygnal == SIGRTMIN) {
