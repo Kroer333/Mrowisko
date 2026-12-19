@@ -2,19 +2,68 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
+#include <unistd.h>
+#include <time.h>
+#include <errno.h>
 
 #include "parametry.h"
 #include "stan.h"
 
+static int generuj_zdarzenia(pid_t pid) {
+	if (getppid() != pid) {
+		fprintf(stderr, "[PRZYRODA] Tryb auto wymaga uruchomienia przez proces macierzysty.\n");
+		return EXIT_FAILURE;
+	}
+	sigset_t maska;
+	if (sigemptyset(&maska) == -1 || sigaddset(&maska, SIGTERM) == -1 || sigprocmask(SIG_UNBLOCK, &maska, NULL) == -1) {
+		perror("sigprocmask");
+		return EXIT_FAILURE;
+	}
+	struct sigaction akcja = {0};
+	akcja.sa_handler = SIG_DFL;
+	if (sigemptyset(&akcja.sa_mask) == -1 || sigaction(SIGTERM, &akcja, NULL) == -1) {
+		perror("sigaction");
+		return EXIT_FAILURE;
+	}
+	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
+	while (getppid() == pid) {
+		sleep(5 + rand() % 6);
+		if (getppid() != pid) {
+			break;
+		}
+		int zdarzenie = rand() % (2 + LICZBA_SZYBOW);
+		int wynik;
+		if (zdarzenie == 0) {
+			wynik = kill(pid, SIGUSR1);
+		} else if (zdarzenie == 1) {
+			wynik = kill(pid, SIGUSR2);
+		} else {
+			union sigval argument = {.sival_int = zdarzenie - 1};
+			wynik = sigqueue(pid, SIGRTMIN, argument);
+		}
+		if (wynik == -1) {
+			if (errno == ESRCH && getppid() != pid) {
+				break;
+			}
+			perror(zdarzenie < 2 ? "kill" : "sigqueue");
+			return EXIT_FAILURE;
+		}
+	}
+	return EXIT_SUCCESS;
+}
+
 int main(int argc, char *argv[]) {
 	if (argc < 3 || argc > 4) {
-		fprintf(stderr, "Uzycie: %s PID rozbudowa|redukcja|zamknij [NUMER]\n", argv[0]);
+		fprintf(stderr, "Uzycie: %s PID rozbudowa|redukcja|zamknij|auto [NUMER]\n", argv[0]);
 		return EXIT_FAILURE;
 	}
 	int pid;
 	if (wczytaj_liczbe(argv[1], &pid) == -1 || pid <= 1) {
 		fprintf(stderr, "[PRZYRODA] Niepoprawny PID.\n");
 		return EXIT_FAILURE;
+	}
+	if (strcmp(argv[2], "auto") == 0 && argc == 3) {
+		return generuj_zdarzenia((pid_t)pid);
 	}
 
 	int wynik;
