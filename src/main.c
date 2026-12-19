@@ -18,8 +18,9 @@ int main(int argc, char *argv[]) {
 	int wynik = EXIT_SUCCESS;
 	rlim_t limit_procesow;
 	int tryb_szczegolowy;
+	int tryb_przyrody;
 
-	if (wczytaj_parametry(argc, argv, &M, &K, &tryb_szczegolowy) == -1) {
+	if (wczytaj_parametry(argc, argv, &M, &K, &tryb_szczegolowy, &tryb_przyrody) == -1) {
 		return EXIT_FAILURE;
 	}
 	if (pobierz_limit_procesow(&limit_procesow) == -1) {
@@ -41,7 +42,7 @@ int main(int argc, char *argv[]) {
 		printf("[ZASOBY] Szacowane wolne miejsca: %ju\n",
 			dostepne);
 	}
-	if (sprawdz_dostepnosc_procesow((uintmax_t)M + 1, limit_procesow, zajete) == -1) {
+	if (sprawdz_dostepnosc_procesow((uintmax_t)M + 1 + (uintmax_t)tryb_przyrody, limit_procesow, zajete) == -1) {
 		return EXIT_FAILURE;
 	}
 	if (przygotuj_sygnaly_procesow() == -1) {
@@ -94,11 +95,18 @@ int main(int argc, char *argv[]) {
 	printf("[MAIN] Utworzono krolowa. PID: %d\n", (int)krolowa);
 
 	int utworzone = utworz_robotnice(stan->M_poczatkowe, id_pamieci, stan);
+	pid_t przyroda = tryb_przyrody ? -1 : 0;
+	if (tryb_przyrody && utworzone == M && krolowa > 0) {
+		przyroda = utworz_przyrode();
+		if (przyroda > 0) {
+			printf("[MAIN] Utworzono przyrode. PID: %d\n", (int)przyroda);
+		}
+	}
 
 	if (utworzone != M) {
 		wynik = EXIT_FAILURE;
 	}
-	if (oczekuj_na_procesy(utworzone, krolowa, stan, id_pamieci, tryb_szczegolowy) != EXIT_SUCCESS) {
+	if (oczekuj_na_procesy(utworzone, krolowa, przyroda, stan, id_pamieci, tryb_szczegolowy) != EXIT_SUCCESS) {
 		wynik = EXIT_FAILURE;
 	}
 

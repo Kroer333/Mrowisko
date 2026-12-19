@@ -33,7 +33,7 @@ make clean
 Program aktualnie uruchamiany jest z głównego katalogu projektu.
 
 ```bash
-./bin/main [M] [K] [--verbose]
+./bin/main [M] [K] [--verbose] [--bez-przyrody]
 ```
 
 Parametry:
@@ -57,6 +57,7 @@ Przykładowe uruchomienie:
 ```
 
 Symulacja może działać bezterminowo dzięki reprodukcji populacji. W celu kontrolowanego zakończenia działania należy użyć Ctrl+C lub wysłać sygnał SIGTERM do procesu głównego. Następuje wtedy zatrzymanie reprodukcji, oczekiwanie na zakończenie robotnic oraz zwolnienie zasobów IPC.
+Domyślnie proces główny uruchamia również osobny proces przyrody za pomocą fork() i exec(). Przyroda generuje losowe zdarzenia co 5–10 sekund. Opcja --bez-przyrody wyłącza automatyczne zdarzenia, ułatwiając ręczne sterowanie i wykonywanie powtarzalnych testów.
 
 ## Aktualnie zaimplementowane funkcjonalności
 
@@ -112,7 +113,8 @@ Królowa przekazuje żądania reprodukcji do procesu głównego za pomocą kolej
 
 ## Zdarzenia przyrody
 
-Program przyrody uruchamiany jest niezależnie od procesu głównego. Argumentem programu jest PID działającej symulacji oraz rodzaj zdarzenia.
+Automatyczny proces przyrody uruchamiany jest przez proces główny i zatrzymywany po zakończeniu symulacji lub zamknięciu wszystkich szybów. Niezależne, jednorazowe wywołania programu przyroda umożliwiają ręczne generowanie zdarzeń. Sygnały obsługiwane są asynchronicznie poprzez sigaction() z flagą SA_SIGINFO; oczekiwanie odbywa się przy pomocy sigsuspend().
+Argumentem programu jest PID działającej symulacji oraz rodzaj zdarzenia.
 
 ```bash
 ./bin/przyroda PID rozbudowa
@@ -153,6 +155,11 @@ make test-reprodukcji
 make test-pojemnosci
 make test-ewakuacji
 make test-zamkniecia
+make test-rejestru
+make test-sledzenia
+make test-odzyskiwania
+make test-awaryjnego-zakonczenia
+make test-sygnalow
 ```
 
 Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
@@ -160,6 +167,7 @@ Testy obejmują również kontrolę pojemności komory lęgowej, komunikację pr
 Test integracyjny reprodukcji uruchamia symulację w osobnym katalogu tymczasowym i automatycznie kończy ją po wykryciu aktywności nowej robotnicy.
 Testy zdarzeń przyrody obejmują zmianę pojemności spichlerza, aktualizowanie blokad semaforowych, przerywanie wyładunku podczas ewakuacji oraz zamykanie szybów transportowych.
 Test integracyjny zamknięcia mrowiska sprawdza zamknięcie wszystkich szybów, upłynięcie czasu Tk, kolejność zakończenia robotnic i królowej, końcowy stan pamięci dzielonej oraz usunięcie zasobów IPC.
+Rozszerzone testy sprawdzają także rejestr robotnic, odzyskiwanie zasobów po awarii procesu, dwufazowe zatrzymanie symulacji i usuwanie IPC oraz odbiór serii sygnałów czasu rzeczywistego z zachowaniem kolejności i sprawdzeniem argumentu.
 
 ## Logi
 

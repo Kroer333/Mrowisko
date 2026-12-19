@@ -22,14 +22,23 @@ int wczytaj_liczbe(const char *tekst, int *wartosc){
 	return 0;
 }
 
-int wczytaj_parametry(int argc, char *argv[], int *M, int *K, int *tryb_szczegolowy) {
+int wczytaj_parametry(int argc, char *argv[], int *M, int *K, int *tryb_szczegolowy, int *tryb_przyrody) {
 	*tryb_szczegolowy = 0;
-	if (argc > 1 && strcmp(argv[argc - 1], "--verbose") == 0) {
-		*tryb_szczegolowy = 1;
-		argc--;
+	*tryb_przyrody = 1;
+
+	while (argc > 1) {
+		if (strcmp(argv[argc - 1], "--verbose") == 0 && !*tryb_szczegolowy) {
+			*tryb_szczegolowy = 1;
+			argc--;
+		} else if (strcmp(argv[argc - 1], "--bez-przyrody") == 0 && *tryb_przyrody) {
+			*tryb_przyrody = 0;
+			argc--;
+		} else {
+			break;
+		}
 	}
 	if (argc > 3) {
-		fprintf(stderr, "Uzycie: %s [M] [K] [--verbose]\n", argv[0]);
+		fprintf(stderr, "Uzycie: %s [M] [K] [--verbose] [--bez-przyrody]\n", argv[0]);
 		return -1;
 	}
 	if (argc >= 2 && wczytaj_liczbe(argv[1], M) == -1) {

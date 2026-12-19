@@ -162,6 +162,30 @@ pid_t utworz_krolowa(int id_pamieci) {
 	return pid;
 }
 
+pid_t utworz_przyrode(void) {
+	char rodzic[16];
+	snprintf(rodzic, sizeof(rodzic), "%d", (int)getpid());
+	fflush(stdout);
+	pid_t pid = fork();
+	if (pid == -1) {
+		perror("fork");
+		return -1;
+	}
+	if (pid == 0) {
+		struct sigaction akcja = {0};
+		akcja.sa_handler = SIG_DFL;
+		if (sigemptyset(&akcja.sa_mask) == -1 || sigaction(SIGTERM, &akcja, NULL) == -1) {
+			perror("sigaction");
+			_exit(EXIT_FAILURE);
+		}
+		przywroc_maske_potomka();
+		execl("./bin/przyroda", "przyroda", rodzic, "auto", (char *)NULL);
+		perror("execl");
+		_exit(EXIT_FAILURE);
+	}
+	return pid;
+}
+
 static int aktualizuj_populacje(StanMrowiska *stan, int liczba, pid_t zakonczona, int awaria) {
 	int id = stan->id_semaforow;
 	int wynik = 0;
@@ -317,9 +341,13 @@ static int zatrzymaj_potomka(pid_t pid) {
 	return 0;
 }
 
-static int awaryjne_zakonczenie(StanMrowiska *stan, pid_t krolowa) {
+static int awaryjne_zakonczenie(StanMrowiska *stan, pid_t krolowa, pid_t przyroda) {
 	fprintf(stderr, "[MAIN] Rozpoczeto awaryjne zakonczenie symulacji.\n");
 	alarm(0);
+	if (zatrzymaj_potomka(przyroda) == -1) {
+		fprintf(stderr, "[MAIN] Nie udalo sie zatrzymac przyrody.\n");
+	}
+
 	if (zatrzymaj_potomka(krolowa) == -1) {
 		fprintf(stderr, "[MAIN] Nie udalo sie zatrzymac krolowej.\n");
 	}
@@ -356,20 +384,21 @@ static int awaryjne_zakonczenie(StanMrowiska *stan, pid_t krolowa) {
 	return EXIT_FAILURE;
 }
 
-int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_pamieci, int tryb_szczegolowy) {
+int oczekuj_na_procesy(int utworzone, pid_t krolowa, pid_t przyroda, StanMrowiska *stan, int id_pamieci, int tryb_szczegolowy) {
 	int wynik = EXIT_SUCCESS;
 	int zatrzymanie = utworzone != stan->M_poczatkowe;
 	int koniec_krolowej = 0;
+	int koniec_przyrody = 0;
 	long long nastepny = (long long)stan->M_poczatkowe + 1;
 
-	if (krolowa < 0 || utworzone != stan->M_poczatkowe) {
-		return awaryjne_zakonczenie(stan, krolowa);
+	if (krolowa < 0 || przyroda < 0 || utworzone != stan->M_poczatkowe) {
+		return awaryjne_zakonczenie(stan, krolowa, przyroda);
 	}
 	if (aktualizuj_populacje(stan, utworzone, 0, 0) == -1) {
-		return awaryjne_zakonczenie(stan, krolowa);
+		return awaryjne_zakonczenie(stan, krolowa, przyroda);
 	}
 
-	while (utworzone > 0 || krolowa > 0) {
+	while (utworzone > 0 || krolowa > 0 || przyroda > 0) {
 		int status;
 		pid_t pid;
 
@@ -382,24 +411,36 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				if (errno == EINTR) {
 					continue;
 				}
-				if (errno == ECHILD && utworzone == 0 && krolowa == 0) {
+				if (errno == ECHILD && utworzone == 0 && krolowa == 0 && przyroda == 0) {
 					break;
 				}
 				perror("waitpid");
-				return awaryjne_zakonczenie(stan, krolowa);
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
 			}
 			int awaria = !WIFEXITED(status) || WEXITSTATUS(status) != EXIT_SUCCESS;
+			if (pid == przyroda) {
+				przyroda = 0;
+				if (!koniec_przyrody || (awaria && !(WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM))) {
+					fprintf(stderr, "[MAIN] Przyroda zakonczyla prace niepoprawnie.\n");
+					wynik = EXIT_FAILURE;
+					zatrzymanie = 1;
+				} else {
+					printf("[MAIN] Przyroda zakonczyla prace.\n");
+				}
+				continue;
+			}
+
 			const char *nazwa = pid == krolowa ? "Krolowa" : "Mrowka";
 			if (pid == krolowa) {
 				krolowa = 0;
 				if (anuluj_inkubacje(stan) == -1) {
-					return awaryjne_zakonczenie(stan, krolowa);
+					return awaryjne_zakonczenie(stan, krolowa, przyroda);
 				}
 			} else {
 				utworzone--;
 				int odzyskano = aktualizuj_populacje(stan, utworzone, pid, awaria);
 				if (odzyskano == -1) {
-					return awaryjne_zakonczenie(stan, krolowa);
+					return awaryjne_zakonczenie(stan, krolowa, przyroda);
 				}
 				if (odzyskano == 1) {
 					wynik = EXIT_FAILURE;
@@ -419,16 +460,23 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 		if (zatrzymanie && krolowa > 0 && !koniec_krolowej && (!stan->zamknieto_mrowisko || stan->koniec_po_Tk)) {
 			koniec_krolowej = 1;
 			if (zakoncz_krolowa(stan->id_semaforow) == -1) {
-				return awaryjne_zakonczenie(stan, krolowa);
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
 			}
 		}
 
-		if (utworzone == 0 && krolowa == 0) {
+		if (przyroda > 0 && !koniec_przyrody && (zatrzymanie || stan->zamknieto_mrowisko || (utworzone == 0 && krolowa == 0))) {
+			koniec_przyrody = 1;
+			if (kill(przyroda, SIGTERM) == -1 && errno != ESRCH) {
+				perror("kill");
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
+			}
+		}
+		if (utworzone == 0 && krolowa == 0 && przyroda == 0) {
 			break;
 		}
 		if (!zatrzymanie && krolowa > 0) {
 			if (obsluz_rozrod(stan, id_pamieci, &utworzone, &nastepny) == -1) {
-				return awaryjne_zakonczenie(stan, krolowa);
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
 			}
 		}
 
@@ -441,7 +489,7 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 					wynik = EXIT_FAILURE;
 				}
 				if (uruchom_koniec_po_Tk(stan) == -1) {
-					return awaryjne_zakonczenie(stan, krolowa);
+					return awaryjne_zakonczenie(stan, krolowa, przyroda);
 				}
 				zatrzymanie = 1;
 			}
@@ -452,18 +500,18 @@ int oczekuj_na_procesy(int utworzone, pid_t krolowa, StanMrowiska *stan, int id_
 				continue;
 			}
 			perror("sigsuspend");
-			return awaryjne_zakonczenie(stan, krolowa);
+			return awaryjne_zakonczenie(stan, krolowa, przyroda);
 		}
 		if (sygnal == SIGUSR1 || sygnal == SIGUSR2 || sygnal == SIGRTMIN) {
 			if (!zatrzymanie && obsluz_zdarzenie_przyrody(stan, sygnal, &informacje) == -1) {
-				return awaryjne_zakonczenie(stan, krolowa);
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
 			}
 			continue;
 		}
 
 		if (sygnal == SIGINT || sygnal == SIGTERM) {
 			if (zatrzymanie) {
-				return awaryjne_zakonczenie(stan, krolowa);
+				return awaryjne_zakonczenie(stan, krolowa, przyroda);
 			}
 			printf("[MAIN] Zatrzymywanie reprodukcji. Oczekiwanie na robotnice.\n");
 			if (zapisz_log("[MAIN] Rozpoczeto kontrolowane zatrzymanie.\n") == -1) {

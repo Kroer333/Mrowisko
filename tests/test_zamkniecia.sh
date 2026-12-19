@@ -57,7 +57,7 @@ trap 'exit 143' TERM
 ln -s "$projekt/bin" "$katalog/bin"
 cd "$katalog"
 
-setsid stdbuf -oL -eL ./bin/main 15 7 --verbose > terminal.log 2>&1 &
+setsid stdbuf -oL -eL ./bin/main 15 7 --verbose --bez-przyrody > terminal.log 2>&1 &
 pid=$!
 
 echo "[TEST] Oczekiwanie na rozpoczecie symulacji..."
