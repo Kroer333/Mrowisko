@@ -16,6 +16,7 @@ sprzataj() {
 	local kod=$?
 	set +e
 	if [[ -n "$pid" ]]; then
+		kill -CONT "$pid" 2>/dev/null
 		kill -TERM "$pid" 2>/dev/null
 		for ((i = 0; i < 15; i++)); do
 			kill -0 -- "-$pid" 2>/dev/null || break
@@ -63,19 +64,38 @@ echo "[TEST] Oczekiwanie na rozpoczecie symulacji..."
 oczekuj_na_wpis '[KROLOWA] Rozpoczela prace.'
 oczekuj_na_wpis 'Wchodzi do spichlerza.'
 
-./bin/przyroda "$pid" zamknij 1
-oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 1.'
+if [[ $# -eq 1 && "$1" == "--seria" ]]; then
+	kill -STOP "$pid"
+	limit=$((SECONDS + 5))
+	while [[ "$(ps -o stat= -p "$pid")" != T* ]]; do
+		(( SECONDS < limit )) || blad "Nie zatrzymano procesu glownego."
+		sleep 0.1
+	done
 
-./bin/przyroda "$pid" zamknij 1
-oczekuj_na_wpis '[PRZYRODA] Szyb 1 jest juz zamkniety.'
+	#SIGRTMIN bez sigqueue nie powinien zamknac zadnego szybu
+	kill -RTMIN "$pid"
+	./bin/przyroda "$pid" zamknij 2
+	./bin/przyroda "$pid" zamknij 1
+	./bin/przyroda "$pid" zamknij 2
+	./bin/przyroda "$pid" zamknij 3
 
-./bin/przyroda "$pid" zamknij 2
-oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 2.'
+	kill -CONT "$pid"
+else
+	./bin/przyroda "$pid" zamknij 1
+	oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 1.'
 
-kill -0 "$pid" 2>/dev/null || blad "Symulacja zakonczyla sie po zamknieciu dwoch szybow."
-echo "[TEST] Zamykanie pojedynczych szybow: OK"
+	./bin/przyroda "$pid" zamknij 1
+	oczekuj_na_wpis '[PRZYRODA] Szyb 1 jest juz zamkniety.'
 
-./bin/przyroda "$pid" zamknij 3
+	./bin/przyroda "$pid" zamknij 2
+	oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 2.'
+
+	kill -0 "$pid" 2>/dev/null || blad "Symulacja zakonczyla sie po zamknieciu dwoch szybow."
+	echo "[TEST] Zamykanie pojedynczych szybow: OK"
+
+	./bin/przyroda "$pid" zamknij 3
+fi
+
 oczekuj_na_wpis '[PRZYRODA] Zamknieto ostatni szyb 3. Rozpoczeto odliczanie Tk: 5 s.'
 oczekuj_na_wpis '[MAIN] Uplynal czas Tk. Konczenie pracy mrowiska.'
 
@@ -98,6 +118,18 @@ if kill -0 -- "-$pid" 2>/dev/null; then
 	blad "Pozostaly procesy symulacji."
 fi
 pid=""
+if [[ $# -eq 1 && "$1" == "--seria" ]]; then
+	grep -Fq '[PRZYRODA] Niepoprawne zdarzenie zamkniecia szybu.' terminal.log || blad "Nie odrzucono SIGRTMIN bez argumentu."
+
+	awk '
+		/\[PRZYRODA\] Zamknieto szyb 2\./ {if (etap != 0) blad = 1; etap = 1}
+		/\[PRZYRODA\] Zamknieto szyb 1\./ {if (etap != 1) blad = 1; etap = 2}
+		/\[PRZYRODA\] Szyb 2 jest juz zamkniety\./ {if (etap != 2) blad = 1; etap = 3}
+		/\[PRZYRODA\] Zamknieto ostatni szyb 3\./ {if (etap != 3) blad = 1; etap = 4}
+		END {exit (blad || etap != 4) ? 1 : 0}
+	' mrowisko.log || blad "Niepoprawna kolejnosc odebranych sygnalow."
+	echo "[TEST] Zakolejkowane sygnaly SIGRTMIN: OK"
+fi
 
 grep -Fq 'Uplynal czas Tk. Konczy prace wewnatrz mrowiska.' mrowisko.log || blad "Brak zakonczenia uwiezionych robotnic."
 grep -Fq '[KROLOWA] Zakonczyla prace.' mrowisko.log || blad "Brak zakonczenia krolowej."
