@@ -240,6 +240,10 @@ test-odzyskiwania: bin/test_odzyskiwania
 test-awaryjnego-zakonczenia: all
 	bash tests/test_awaryjnego_zakonczenia.sh
 
+#test przyrody
+test-przyrody: all
+	bash tests/test_przyrody.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -254,7 +258,8 @@ test: \
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \
-	test_awaryjnego_zakonczenia
+	test-awaryjnego-zakonczenia \
+	test-przyrody
 
 clean:
 	rm -rf bin
@@ -275,4 +280,5 @@ clean:
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \
-	test_awaryjnego_zakonczenia
+	test-awaryjnego-zakonczenia \
+	test-przyrody
