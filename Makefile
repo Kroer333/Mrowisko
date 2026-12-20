@@ -248,6 +248,10 @@ test-przyrody: all
 test-cyklu-zycia: all
 	bash tests/test_cyklu_zycia.sh
 
+#test limitow systemowych
+test-limitow: all
+	bash tests/test_limitow.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -264,7 +268,8 @@ test: \
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
 	test-przyrody \
-	test-cyklu-zycia
+	test-cyklu-zycia \
+	test-limitow
 
 clean:
 	rm -rf bin
@@ -287,4 +292,5 @@ clean:
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
 	test-przyrody \
-	test-cyklu-zycia
+	test-cyklu-zycia \
+	test-limitow
