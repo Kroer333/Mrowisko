@@ -244,6 +244,10 @@ test-awaryjnego-zakonczenia: all
 test-przyrody: all
 	bash tests/test_przyrody.sh
 
+#test cyklu mrowki
+test-cyklu-zycia: all
+	bash tests/test_cyklu_zycia.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -259,7 +263,8 @@ test: \
 	test-sledzenia \
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
-	test-przyrody
+	test-przyrody \
+	test-cyklu-zycia
 
 clean:
 	rm -rf bin
@@ -281,4 +286,5 @@ clean:
 	test-sledzenia \
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
-	test-przyrody
+	test-przyrody \
+	test-cyklu-zycia
