@@ -252,6 +252,20 @@ test-cyklu-zycia: all
 test-limitow: all
 	bash tests/test_limitow.sh
 
+#test awarii robotnicy
+bin/test_awarii_robotnicy: \
+	tests/test_awarii_robotnicy.c \
+	src/pamiec.c \
+	src/semafory.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-awarii-robotnicy: all bin/test_awarii_robotnicy
+	bash tests/test_awarii_robotnicy.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -269,7 +283,8 @@ test: \
 	test-awaryjnego-zakonczenia \
 	test-przyrody \
 	test-cyklu-zycia \
-	test-limitow
+	test-limitow \
+	test-awarii-robotnicy
 
 clean:
 	rm -rf bin
@@ -293,4 +308,5 @@ clean:
 	test-awaryjnego-zakonczenia \
 	test-przyrody \
 	test-cyklu-zycia \
-	test-limitow
+	test-limitow \
+	test-awarii-robotnicy
