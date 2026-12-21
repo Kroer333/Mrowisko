@@ -174,6 +174,11 @@ Rozszerzone testy sprawdzają także rejestr robotnic, odzyskiwanie zasobów po 
 Zdarzenia zapisywane są w pliku `mrowisko.log` znajdującym się w głównym katalogu projektu. Wpisy kolejnych symulacji są dopisywane do istniejącego pliku.
 Współbieżny zapis zabezpieczony jest blokadą pliku z wykorzystaniem funkcji fcntl().
 
+### Podgląd stanu mrowiska
+
+- `./bin/podglad SHMID` – jednorazowy odczyt stanu.
+- `./bin/podglad SHMID --live` – dynamiczny, kolorowy podgląd aktualizowany co sekundę.
+
 ## Status projektu
 
 Podstawowe mechanizmy funkcjonalne symulacji zostały zaimplementowane.

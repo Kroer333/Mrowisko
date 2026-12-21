@@ -84,10 +84,6 @@ bin/przyroda: \
 #podglad stanu mrowiska
 bin/podglad: \
 	src/podglad.c \
-	src/pamiec.c \
-	src/semafory.c \
-	include/pamiec.h \
-	include/semafory.h \
 	include/stan.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
