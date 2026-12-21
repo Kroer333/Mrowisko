@@ -7,6 +7,7 @@
 #include <string.h>
 #include <sys/shm.h>
 #include <sys/sem.h>
+#include <time.h>
 
 #include "stan.h"
 
@@ -129,24 +130,38 @@ int main(int argc, char *argv[]) {
 		return EXIT_FAILURE;
 	}
 	int byl_odczyt = 0;
+	int wynik = 0;
+	struct timespec odstep = {0, 500000000L};
 	while (!koniec) {
 		StanMrowiska kopia;
-		int wynik = pobierz_stan((int)id, &kopia);
-		if (wynik == -1) return EXIT_FAILURE;
-		if (wynik == 2) {
-			if (!byl_odczyt) {
-				fprintf(stderr, "Brak aktywnej symulacji.\n");
-				return EXIT_FAILURE;
-			}
-			printf("\nSymulacja zakonczyla sie.\n");
-			break;
-		}
+		wynik = pobierz_stan((int)id, &kopia);
+		if (wynik == -1 || wynik == 2) break;
 		if (wynik == 0) {
+			if (kolor && !byl_odczyt) printf("\033[?1049h");
 			wyswietl_stan(&kopia, kolor);
 			byl_odczyt = 1;
 			if (!na_zywo) break;
 		}
-		if (!koniec) sleep(1);
+		if (!koniec && nanosleep(&odstep, NULL) == -1 && errno != EINTR) {
+			perror("nanosleep");
+			wynik = -1;
+			break;
+		}
+	}
+	if (kolor && byl_odczyt) {
+		printf("\033[0m\033[?1049l");
+		fflush(stdout);
+	}
+	if (wynik == -1) {
+		if (kolor && byl_odczyt) fprintf(stderr, "Blad podczas odswiezania podgladu.\n");
+		return EXIT_FAILURE;
+	}
+	if (wynik == 2) {
+		if (!byl_odczyt) {
+			fprintf(stderr, "Brak aktywnej symulacji.\n");
+			return EXIT_FAILURE;
+		}
+		printf("Symulacja zakonczyla sie.\n");
 	}
 	return EXIT_SUCCESS;
 }

@@ -177,7 +177,7 @@ Współbieżny zapis zabezpieczony jest blokadą pliku z wykorzystaniem funkcji 
 ### Podgląd stanu mrowiska
 
 - `./bin/podglad SHMID` – jednorazowy odczyt stanu.
-- `./bin/podglad SHMID --live` – dynamiczny, kolorowy podgląd aktualizowany co sekundę.
+- `./bin/podglad SHMID --live` – dynamiczny, kolorowy podgląd aktualizowany co pół sekundy.
 
 ## Status projektu
 
