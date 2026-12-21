@@ -19,10 +19,7 @@ static int sprawdz_stan(StanMrowiska *stan, int pojemnosc, int zajetosc, int blo
 
 static int test_rozbudowy(StanMrowiska *stan) {
 	int przed, po;
-	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 2 || po != 3 || sprawdz_stan(stan, 3, 2, 0) == -1) {
-		return -1;
-	}
-	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 3 || po != 4 || sprawdz_stan(stan, 4, 2, 0) == -1) {
+	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 2 || po != 4 || sprawdz_stan(stan, 4, 2, 0) == -1) {
 		return -1;
 	}
 	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 4 || po != 4 || sprawdz_stan(stan, 4, 2, 0) == -1) {
@@ -51,6 +48,16 @@ static int test_redukcji(StanMrowiska *stan) {
 	return 0;
 }
 
+static int test_odbudowy(StanMrowiska *stan) {
+	int przed, po;
+	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 1 || po != 2 || sprawdz_stan(stan, 2, 0, 0) == -1) {
+		return -1;
+	}
+	if (rozbuduj_spichlerz(stan, &przed, &po) == -1 || przed != 2 || po != 4 || sprawdz_stan(stan, 4, 0, 0) == -1) {
+		return -1;
+	}
+	return 0;
+}
 
 int main(void) {
 	StanMrowiska stan = {0};
@@ -65,7 +72,10 @@ int main(void) {
 		printf("[TEST] Rozbudowa mrowiska dziala poprawnie.\n");
 		if (test_redukcji(&stan) == 0) {
 			printf("[TEST] Redukcja pojemnosci dziala poprawnie.\n");
-			wynik = EXIT_SUCCESS;
+			if (test_odbudowy(&stan) == 0) {
+				printf("[TEST] Odbudowa mrowiska dziala poprawnie.\n");
+				wynik = EXIT_SUCCESS;
+			}
 		}
 	}
 	if (usun_semafory(stan.id_semaforow) == -1) {

@@ -134,7 +134,7 @@ int rozbuduj_spichlerz(StanMrowiska *stan, int *przed, int *po) {
 	}
 	*przed = stan->K_aktualne;
 	int maksimum = 2 * stan->K_poczatkowe;
-	int nowa = *przed < maksimum ? *przed + 1 : *przed;
+	int nowa = *przed > maksimum / 2 ? maksimum : *przed * 2;
 	int wynik = ustaw_pojemnosc_spichlerza(stan, nowa);
 	*po = stan->K_aktualne;
 	if (odblokuj_stan(id) == -1) {

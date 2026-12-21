@@ -124,7 +124,7 @@ Argumentem programu jest PID działającej symulacji oraz rodzaj zdarzenia.
 
 | Zdarzenie | Sygnał | Działanie |
 |-----------|--------|-----------|
-| rozbudowa | SIGUSR1 | Zwiększenie pojemności o jedno miejsce, maksymalnie do 2K |
+| rozbudowa | SIGUSR1 | Podwojenie aktualnej pojemności, maksymalnie do 2K
 | redukcja | SIGUSR2 | Zmniejszenie aktualnej pojemności o połowę, minimum 1 |
 | zamknij | SIGRTMIN | Zamknięcie wskazanego szybu |
 
