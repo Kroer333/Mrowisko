@@ -27,7 +27,13 @@ static int generuj_zdarzenia(pid_t pid) {
 	}
 	srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
 	while (getppid() == pid) {
-		sleep(5 + rand() % 6);
+		int czas_ms = 5000 + rand() % 5001;
+		struct timespec czas = {czas_ms / 1000, (czas_ms % 1000) * 1000000L};
+		while (nanosleep(&czas, &czas) == -1) {
+			if (errno == EINTR) continue;
+			perror("nanosleep");
+			return EXIT_FAILURE;
+		}
 		if (getppid() != pid) {
 			break;
 		}

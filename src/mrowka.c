@@ -82,7 +82,7 @@ static int przejdz_szyb(int identyfikator, StanMrowiska *stan, int numer, Kierun
 	int nowa_przepustowosc;
 	snprintf(komunikat, sizeof(komunikat), "Wchodzi do szybu %d, kierunek: %s.", numer + 1, kierunek == SZYB_DO_WNETRZA ? "do wnetrza" : "na powierzchnie");
 	int wynik = zglos_zdarzenie(identyfikator, komunikat);
-	sleep(1);
+	if (odczekaj_ms(losuj_czas_ms(550, 1450)) == -1) wynik = -1;
 	if (zwolnij_szyb(stan, numer, kierunek, &nowa_przepustowosc, robotnica) == -1) {
 		return -1;
 	}
@@ -108,20 +108,20 @@ int wykonaj_cykl(int identyfikator, StanMrowiska *stan, StanRobotnicy *robotnica
 	if (zglos_zdarzenie(identyfikator, "Transportuje zasoby.") == -1) {
 		return -1;
 	}
-	sleep(1);
+	if (odczekaj_ms(losuj_czas_ms(400, 1400)) == -1) return -1;
 
 	if (stan == NULL) {
 		if (zglos_zdarzenie(identyfikator, "Wchodzi do spichlerza.") == -1) {
 			return -1;
 		}
-		sleep(1);
+		if (odczekaj_ms(losuj_czas_ms(550, 1450)) == -1) return -1;
 		if (wykonaj_wyladunek(identyfikator, NULL, &zgloszone, NULL) == -1) {
 			return -1;
 		}
 		if (zglos_zdarzenie(identyfikator, "Wraca na powierzchnie.") == -1) {
 			return -1;
 		}
-		sleep(1);
+		if (odczekaj_ms(losuj_czas_ms(550, 1450)) == -1) return -1;
 		return zglos_zdarzenie(identyfikator, "Zakonczyla cykl transportowy.");
 	}
 
