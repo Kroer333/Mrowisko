@@ -158,9 +158,9 @@ int zmniejsz_pojemnosc_spichlerza(StanMrowiska *stan, int *przed, int *po) {
 	return wynik;
 }
 
-int oczekuj_na_wyladunek(StanMrowiska *stan, int Di, StanRobotnicy *robotnica) {
+int oczekuj_na_wyladunek(StanMrowiska *stan, int Di_ms, StanRobotnicy *robotnica) {
 	int id = stan->id_semaforow;
-	int wynik = Di > 0 ? zablokuj_stan_gdy_ewakuacja(id, Di) : 1;
+	int wynik = Di_ms > 0 ? zablokuj_stan_gdy_ewakuacja(id, Di_ms) : 1;
 	if (wynik == -1) {
 		return -1;
 	}

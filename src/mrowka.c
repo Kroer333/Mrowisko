@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <time.h>
+#include <errno.h>
 
 #include "parametry.h"
 #include "logi.h"
@@ -11,8 +12,8 @@
 #include "szyby.h"
 #include "rejestr.h"
 
-#define MIN_CZAS_WYLADUNKU 1
-#define MAKS_CZAS_WYLADUNKU 5
+#define MIN_CZAS_WYLADUNKU_MS 1000
+#define MAKS_CZAS_WYLADUNKU_MS 5000
 #define MIN_LICZBA_CYKLI 1
 #define MAKS_LICZBA_CYKLI 3
 #define CZAS_OCZEKIWANIA 5
@@ -35,21 +36,34 @@ static int zglos_zdarzenie(int identyfikator, const char *komunikat) {
 	return zapisz_log(wpis);
 }
 
+static int losuj_czas_ms(int minimum, int maksimum) {
+	return minimum + rand() % (maksimum - minimum + 1);
+}
+
+static int odczekaj_ms(int czas_ms) {
+	struct timespec czas = {czas_ms / 1000, (czas_ms % 1000) * 1000000L};
+	while (nanosleep(&czas, &czas) == -1) {
+		if (errno == EINTR) continue;
+		perror("nanosleep");
+		return -1;
+	}
+	return 0;
+}
+
 static int wykonaj_wyladunek(int identyfikator, StanMrowiska *stan, int *zgloszone, StanRobotnicy *robotnica) {
 	char komunikat[128];
-	int Di = MIN_CZAS_WYLADUNKU + rand() % (MAKS_CZAS_WYLADUNKU - MIN_CZAS_WYLADUNKU + 1);
-	snprintf(komunikat, sizeof(komunikat), "Wyladowuje zasoby przez %d s.", Di);
+		int Di_ms = losuj_czas_ms(MIN_CZAS_WYLADUNKU_MS, MAKS_CZAS_WYLADUNKU_MS);
+	snprintf(komunikat, sizeof(komunikat), "Wyladowuje zasoby przez %d.%03d s.", Di_ms / 1000, Di_ms % 1000);
 	int wynik = zglos_zdarzenie(identyfikator, komunikat);
 
 	if (stan == NULL) {
 		if (wynik == -1) {
 			return -1;
 		}
-		sleep(Di);
-		return 0;
+		return odczekaj_ms(Di_ms);
 	}
 
-	int ewakuacja = oczekuj_na_wyladunek(stan, wynik == 0 ? Di : 0, robotnica);
+		int ewakuacja = oczekuj_na_wyladunek(stan, wynik == 0 ? Di_ms : 0, robotnica);
 	if (ewakuacja == -1) {
 		return -1;
 	}

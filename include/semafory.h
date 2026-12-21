@@ -12,6 +12,6 @@ int ustaw_blokady_szybow(int id, int wejscie, int wyjscie);
 int oczekuj_na_koniec_krolowej(int id, int Tink);
 int zakoncz_krolowa(int id);
 int ustaw_blokade_ewakuacji(int id, int wartosc);
-int zablokuj_stan_gdy_ewakuacja(int id, int Di);
+int zablokuj_stan_gdy_ewakuacja(int id, int Di_ms);
 
 #endif

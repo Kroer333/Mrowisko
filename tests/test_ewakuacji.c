@@ -41,7 +41,7 @@ static int test_ewakuacji(StanMrowiska *stan) {
 	}
 	if (pid == 0) {
 		alarm(12);
-		int wynik = oczekuj_na_wyladunek(stan, 8, NULL);
+		int wynik = oczekuj_na_wyladunek(stan, 8000, NULL);
 		_exit(wynik == 1 ? EXIT_SUCCESS : EXIT_FAILURE);
 	}
 
@@ -73,10 +73,10 @@ static int test_ewakuacji(StanMrowiska *stan) {
 	if (zmniejsz_pojemnosc_spichlerza(stan, &przed, &po) == -1 || po != 1) {
 		return -1;
 	}
-	if (oczekuj_na_wyladunek(stan, 5, NULL) != 1 || stan->liczba_wychodzacych != 2) {
+	if (oczekuj_na_wyladunek(stan, 5000, NULL) != 1 || stan->liczba_wychodzacych != 2) {
 		return -1;
 	}
-	if (oczekuj_na_wyladunek(stan, 1, NULL) != 0 || stan->liczba_wychodzacych != 3) {
+	if (oczekuj_na_wyladunek(stan, 1000, NULL) != 0 || stan->liczba_wychodzacych != 3) {
 		return -1;
 	}
 	printf("[TEST] Kontrola liczby ewakuowanych robotnic: OK\n");

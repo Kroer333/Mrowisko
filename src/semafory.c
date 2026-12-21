@@ -69,7 +69,7 @@ int odblokuj_stan(int id) {
 	return wykonaj_operacje(id, 1);
 }
 
-static int oczekuj_z_limitem(int id, struct sembuf *operacje, size_t liczba, int czas) {
+static int oczekuj_z_limitem(int id, struct sembuf *operacje, size_t liczba, long long czas_ms) {
 	struct timespec koniec;
 	struct timespec teraz;
 	struct timespec pozostalo;
@@ -77,7 +77,12 @@ static int oczekuj_z_limitem(int id, struct sembuf *operacje, size_t liczba, int
 		perror("clock_gettime");
 		return -1;
 	}
-	koniec.tv_sec += czas;
+	koniec.tv_sec += czas_ms / 1000;
+	koniec.tv_nsec += (czas_ms % 1000) * 1000000L;
+	if (koniec.tv_nsec >= 1000000000L) {
+		koniec.tv_sec++;
+		koniec.tv_nsec -= 1000000000L;
+	}
 	while (1) {
 		if (clock_gettime(CLOCK_MONOTONIC, &teraz) == -1) {
 			perror("clock_gettime");
@@ -111,7 +116,7 @@ int zablokuj_stan_gdy_wolne(int id, int Tc) {
 		{.sem_num = 2, .sem_op = 0, .sem_flg = 0},
 		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
 	};
-	return oczekuj_z_limitem(id, operacje, 3, Tc);
+	return oczekuj_z_limitem(id, operacje, 3, 1000LL * Tc);
 }
 
 int ustaw_blokade_wejscia(int id, int wartosc) {
@@ -157,7 +162,7 @@ int ustaw_blokady_szybow(int id, int wejscie, int wyjscie) {
 
 int oczekuj_na_koniec_krolowej(int id, int Tink) {
 	struct sembuf operacja = {.sem_num = 4, .sem_op = 0, .sem_flg = 0};
-	return oczekuj_z_limitem(id, &operacja, 1, Tink);
+	return oczekuj_z_limitem(id, &operacja, 1, 1000LL * Tink);
 }
 
 int zakoncz_krolowa(int id) {
@@ -180,10 +185,10 @@ int ustaw_blokade_ewakuacji(int id, int wartosc) {
 	return 0;
 }
 
-int zablokuj_stan_gdy_ewakuacja(int id, int Di) {
+int zablokuj_stan_gdy_ewakuacja(int id, int Di_ms) {
 	struct sembuf operacje[2] = {
 		{.sem_num = 5, .sem_op = 0, .sem_flg = 0},
 		{.sem_num = 0, .sem_op = -1, .sem_flg = SEM_UNDO}
 	};
-	return oczekuj_z_limitem(id, operacje, 2, Di);
+	return oczekuj_z_limitem(id, operacje, 2, Di_ms);
 }
