@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=gnu11 -g -Iinclude
 
-all: bin/main bin/mrowka bin/krolowa bin/przyroda
+all: bin/main bin/mrowka bin/krolowa bin/przyroda bin/podglad
 
 #program glowny
 bin/main: \
@@ -81,8 +81,18 @@ bin/przyroda: \
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-#testy szybow
+#podglad stanu mrowiska
+bin/podglad: \
+	src/podglad.c \
+	src/pamiec.c \
+	src/semafory.c \
+	include/pamiec.h \
+	include/semafory.h \
+	include/stan.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
+#testy szybow
 bin/test_szyby: \
 	tests/test_szyby.c \
 	src/szyby.c \
@@ -266,6 +276,10 @@ bin/test_awarii_robotnicy: \
 test-awarii-robotnicy: all bin/test_awarii_robotnicy
 	bash tests/test_awarii_robotnicy.sh
 
+#testy obciazeniowe
+test-obciazenia: all
+	bash tests/test_obciazenia.sh
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -284,7 +298,8 @@ test: \
 	test-przyrody \
 	test-cyklu-zycia \
 	test-limitow \
-	test-awarii-robotnicy
+	test-awarii-robotnicy \
+	test-obciazenia
 
 clean:
 	rm -rf bin
@@ -309,4 +324,5 @@ clean:
 	test-przyrody \
 	test-cyklu-zycia \
 	test-limitow \
-	test-awarii-robotnicy
+	test-awarii-robotnicy \
+	test-obciazenia
