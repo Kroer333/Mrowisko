@@ -65,6 +65,10 @@ timeout 30s ./bin/mrowka 1 2 > cykle_terminal.log 2>&1 || blad "Niepoprawne zako
 
 grep -Fq '[MROWKA 1] Osiagnieto limit cykli.' mrowisko.log || blad "Nie osiagnieto limitu Ei."
 
+if grep -Evq '^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}\] \[PID: [0-9]+\] ' mrowisko.log; then
+	blad "Niepoprawny format znacznika czasu."
+fi
+echo "[TEST] Format czasu logow: OK"
 echo "[TEST] Limit cykli Ei: OK"
 
 mv mrowisko.log cykle.log

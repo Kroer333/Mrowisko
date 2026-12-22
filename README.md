@@ -160,6 +160,13 @@ make test-sledzenia
 make test-odzyskiwania
 make test-awaryjnego-zakonczenia
 make test-sygnalow
+make test-przyrody
+make test-cyklu-zycia
+make test-limitow
+make test-awarii-robotnicy
+make test-obciazenia
+make test-podgladu
+make test-czasow
 ```
 
 Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
@@ -168,11 +175,14 @@ Test integracyjny reprodukcji uruchamia symulację w osobnym katalogu tymczasowy
 Testy zdarzeń przyrody obejmują zmianę pojemności spichlerza, aktualizowanie blokad semaforowych, przerywanie wyładunku podczas ewakuacji oraz zamykanie szybów transportowych.
 Test integracyjny zamknięcia mrowiska sprawdza zamknięcie wszystkich szybów, upłynięcie czasu Tk, kolejność zakończenia robotnic i królowej, końcowy stan pamięci dzielonej oraz usunięcie zasobów IPC.
 Rozszerzone testy sprawdzają także rejestr robotnic, odzyskiwanie zasobów po awarii procesu, dwufazowe zatrzymanie symulacji i usuwanie IPC oraz odbiór serii sygnałów czasu rzeczywistego z zachowaniem kolejności i sprawdzeniem argumentu.
+Test podglądu sprawdza aktualizację pojemności mrowiska po odebraniu sygnałów, niezależne zakończenie procesu podglądu oraz automatyczne zakończenie odczytu po usunięciu zasobów IPC.
+Test czasów sprawdza rzeczywisty czas blokowania operacji semaforowych z dokładnością do milisekund oraz zachowanie dotychczasowych jednostek czasu Tc i Tink.
 
 ## Logi
 
 Zdarzenia zapisywane są w pliku `mrowisko.log` znajdującym się w głównym katalogu projektu. Wpisy kolejnych symulacji są dopisywane do istniejącego pliku.
 Współbieżny zapis zabezpieczony jest blokadą pliku z wykorzystaniem funkcji fcntl().
+Znaczniki czasu zdarzeń zapisywane są z dokładnością do milisekund.
 
 ## Podgląd stanu mrowiska
 

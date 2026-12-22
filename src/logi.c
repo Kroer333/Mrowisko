@@ -28,13 +28,13 @@ static int zablokuj_log(int plik) {
 }
 
 int zapisz_log(const char *komunikat) {
-	time_t czas = time(NULL);
-	if (czas == (time_t)-1) {
-		perror("time");
+	struct timespec czas;
+	if (clock_gettime(CLOCK_REALTIME, &czas) == -1) {
+		perror("clock_gettime");
 		return -1;
 	}
+	struct tm *czas_lokalny = localtime(&czas.tv_sec);
 
-	struct tm *czas_lokalny = localtime(&czas);
 	if (czas_lokalny == NULL) {
 		perror("localtime");
 		return -1;
@@ -48,8 +48,7 @@ int zapisz_log(const char *komunikat) {
 	}
 
 	char wpis[1024];
-	int dlugosc = snprintf(wpis, sizeof(wpis),
-		"[%s] [PID: %d] %s", data, (int)getpid(), komunikat);
+	int dlugosc = snprintf(wpis, sizeof(wpis), "[%s.%03ld] [PID: %d] %s", data, czas.tv_nsec / 1000000L, (int)getpid(), komunikat);
 
 	if (dlugosc < 0 || dlugosc >= (int)sizeof(wpis)) {
 		fprintf(stderr, "Niepoprawna dlugosc wpisu logu.\n");
