@@ -276,6 +276,21 @@ test-awarii-robotnicy: all bin/test_awarii_robotnicy
 test-obciazenia: all
 	bash tests/test_obciazenia.sh
 
+#test podgladu
+test-podgladu: all
+	bash tests/test_podgladu.sh
+
+#testy czasow
+bin/test_czasow: \
+	tests/test_czasow.c \
+	src/semafory.c \
+	include/semafory.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
+
+test-czasow: bin/test_czasow
+	./bin/test_czasow
+
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
@@ -295,7 +310,9 @@ test: \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
-	test-obciazenia
+	test-obciazenia \
+	test-podgladu \
+	test-czasow
 
 clean:
 	rm -rf bin
@@ -321,4 +338,6 @@ clean:
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
-	test-obciazenia
+	test-obciazenia \
+	test-podgladu \
+	test-czasow
