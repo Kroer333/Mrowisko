@@ -4,14 +4,11 @@ set +m
 export LC_ALL=C
 
 projekt=$(pwd -P)
+source "$projekt/tests/pomocnicze.sh"
 katalog=$(mktemp -d)
 pid=""
 pid_podgladu=""
 
-blad() {
-	echo "[TEST] BLAD: $*" >&2
-	exit 1
-}
 
 sprzataj() {
 	local kod=$?
@@ -63,12 +60,6 @@ oczekuj_na_koniec() {
 	done
 }
 
-sprawdz_ipc() {
-	local id
-	id=$(awk -v poczatek="$2" 'index($0, poczatek) == 1 {print $NF; exit}' terminal.log)
-	[[ "$id" =~ ^[0-9]+$ ]] || blad "Niepoprawne ID zasobu: $2"
-	ipcs "$1" | awk -v id="$id" '$1 ~ /^0x/ && $2 == id {jest = 1} END {exit jest ? 1 : 0}' || blad "Zasob IPC $1 $id nadal istnieje lub nie mozna go sprawdzic."
-}
 
 trap sprzataj EXIT
 trap 'exit 130' INT
