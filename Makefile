@@ -184,8 +184,6 @@ test-ewakuacji: bin/test_ewakuacji
 #testy zamkniecia
 test-zamkniecia: all
 	bash tests/test_zamkniecia.sh
-
-test-sygnalow: all
 	bash tests/test_zamkniecia.sh --seria
 
 #testy rejestru robotnic
@@ -301,7 +299,6 @@ test: \
 	test-pojemnosci \
 	test-ewakuacji \
 	test-zamkniecia \
-	test-sygnalow \
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \
@@ -329,7 +326,6 @@ clean:
 	test-pojemnosci \
 	test-ewakuacji \
 	test-zamkniecia \
-	test-sygnalow \
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \

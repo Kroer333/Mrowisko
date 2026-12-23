@@ -159,7 +159,6 @@ make test-rejestru
 make test-sledzenia
 make test-odzyskiwania
 make test-awaryjnego-zakonczenia
-make test-sygnalow
 make test-przyrody
 make test-cyklu-zycia
 make test-limitow
