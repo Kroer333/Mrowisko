@@ -120,31 +120,19 @@ bin/test_wspolbieznosci: \
 test-wspolbieznosci: bin/test_wspolbieznosci
 	./bin/test_wspolbieznosci
 
-#testy rozrodu
-bin/test_rozrodu: \
-	tests/test_rozrodu.c \
+#testy reprodukcji
+bin/test_reprodukcji: \
+	tests/test_reprodukcji.c \
 	src/rozrod.c \
+	src/kolejki.c \
 	include/rozrod.h \
+	include/kolejki.h \
 	include/stan.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test-rozrodu: bin/test_rozrodu
-	./bin/test_rozrodu
-
-#testy kolejek
-bin/test_kolejki: \
-	tests/test_kolejki.c \
-	src/kolejki.c \
-	include/kolejki.h
-	mkdir -p bin
-	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
-
-test-kolejki: bin/test_kolejki
-	./bin/test_kolejki
-
-#testy reprodukcji
-test-reprodukcji: all
+test-reprodukcji: all bin/test_reprodukcji
+	./bin/test_reprodukcji
 	bash tests/test_reprodukcji.sh
 
 #testy pojemnosci i ewakuacji
@@ -274,8 +262,6 @@ test-czasow: bin/test_czasow
 test: \
 	test-szyby \
 	test-wspolbieznosci \
-	test-rozrodu \
-	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
@@ -299,8 +285,6 @@ clean:
 	test \
 	test-szyby \
 	test-wspolbieznosci \
-	test-rozrodu \
-	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
