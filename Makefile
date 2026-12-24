@@ -147,39 +147,24 @@ test-kolejki: bin/test_kolejki
 test-reprodukcji: all
 	bash tests/test_reprodukcji.sh
 
-#testy pojemnosci
+#testy pojemnosci i ewakuacji
 bin/test_pojemnosci: \
 	tests/test_pojemnosci.c \
-	src/spichlerz.c \
-	src/szyby.c \
-	src/semafory.c \
-	include/spichlerz.h \
-	include/szyby.h \
-	include/semafory.h \
-	include/stan.h
-	mkdir -p bin
-	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
-
-test-pojemnosci: bin/test_pojemnosci
-	./bin/test_pojemnosci
-
-#testy ewakuacji
-bin/test_ewakuacji: \
-	tests/test_ewakuacji.c \
 	src/pamiec.c \
-	src/semafory.c \
 	src/spichlerz.c \
 	src/szyby.c \
+	src/semafory.c \
 	include/pamiec.h \
-	include/semafory.h \
 	include/spichlerz.h \
 	include/szyby.h \
+	include/semafory.h \
 	include/stan.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test-ewakuacji: bin/test_ewakuacji
-	./bin/test_ewakuacji
+test-pojemnosci: all bin/test_pojemnosci
+	./bin/test_pojemnosci
+	bash tests/test_przyrody.sh
 
 #testy zamkniecia
 test-zamkniecia: all
@@ -244,10 +229,6 @@ test-odzyskiwania: bin/test_odzyskiwania
 test-awaryjnego-zakonczenia: all
 	bash tests/test_awaryjnego_zakonczenia.sh
 
-#test przyrody
-test-przyrody: all
-	bash tests/test_przyrody.sh
-
 #test cyklu mrowki
 test-cyklu-zycia: all
 	bash tests/test_cyklu_zycia.sh
@@ -297,13 +278,11 @@ test: \
 	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
-	test-ewakuacji \
 	test-zamkniecia \
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
-	test-przyrody \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
@@ -324,13 +303,11 @@ clean:
 	test-kolejki \
 	test-reprodukcji \
 	test-pojemnosci \
-	test-ewakuacji \
 	test-zamkniecia \
 	test-rejestru \
 	test-sledzenia \
 	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
-	test-przyrody \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
