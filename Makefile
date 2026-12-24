@@ -117,8 +117,9 @@ bin/test_wspolbieznosci: \
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test-wspolbieznosci: bin/test_wspolbieznosci
+test-spichlerza: all bin/test_wspolbieznosci
 	./bin/test_wspolbieznosci
+	bash tests/test_obciazenia.sh
 
 #testy reprodukcji
 bin/test_reprodukcji: \
@@ -239,9 +240,6 @@ bin/test_awarii_robotnicy: \
 test-awarii-robotnicy: all bin/test_awarii_robotnicy
 	bash tests/test_awarii_robotnicy.sh
 
-#testy obciazeniowe
-test-obciazenia: all
-	bash tests/test_obciazenia.sh
 
 #test podgladu
 test-podgladu: all
@@ -261,7 +259,7 @@ test-czasow: bin/test_czasow
 #uruchomienie wszystkich testow
 test: \
 	test-szyby \
-	test-wspolbieznosci \
+	test-spichlerza \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
@@ -272,7 +270,6 @@ test: \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
-	test-obciazenia \
 	test-podgladu \
 	test-czasow
 
@@ -284,7 +281,7 @@ clean:
 	clean \
 	test \
 	test-szyby \
-	test-wspolbieznosci \
+	test-spichlerza \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
@@ -295,6 +292,5 @@ clean:
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
-	test-obciazenia \
 	test-podgladu \
 	test-czasow

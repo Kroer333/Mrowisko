@@ -51,6 +51,7 @@ cd "$katalog"
 uruchom_probe() {
 	local M="$1"
 	local K="$2"
+	local tryb="$3"
 
 	echo "[TEST] Proba obciazeniowa M=$M, K=$K"
 
@@ -60,17 +61,31 @@ uruchom_probe() {
 	oczekuj_na_wpis '[KROLOWA] Rozpoczela prace.'
 	oczekuj_na_wpis 'Wchodzi do spichlerza.'
 
-	kill -USR1 "$pid"
-	oczekuj_na_wpis '[PRZYRODA] Rozbudowa mrowiska:'
+	if [[ "$tryb" == "dynamiczna" ]]; then
+		kill -USR1 "$pid"
+		oczekuj_na_wpis '[PRZYRODA] Rozbudowa mrowiska:'
 
-	kill -USR2 "$pid"
-	oczekuj_na_wpis '[PRZYRODA] Redukcja pojemnosci:'
+		kill -USR2 "$pid"
+		oczekuj_na_wpis '[PRZYRODA] Redukcja pojemnosci:'
 
-	./bin/przyroda "$pid" zamknij 1
-	oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 1.'
+		./bin/przyroda "$pid" zamknij 1
+		oczekuj_na_wpis '[PRZYRODA] Zamknieto szyb 1.'
 
-	sleep 5
-	oczekuj_na_wpis 'Zakonczyla cykl transportowy.'
+		local koniec=$((SECONDS + 30))
+		until awk '
+			/\[PRZYRODA\] Zamknieto szyb 1\./ {zamknieto = 1}
+			zamknieto && /Zakonczyla cykl transportowy\./ {ok = 1}
+			END {exit !ok}
+		' mrowisko.log; do
+			kill -0 "$pid" 2>/dev/null || blad "Przedwczesne zakonczenie symulacji."
+			(( SECONDS < koniec )) || blad "Brak cyklu po zamknieciu szybu."
+			sleep 0.1
+		done
+	else
+		oczekuj_na_wpis "Zajetosc po rezerwacji miejsca: $K."
+		oczekuj_na_wpis 'Przekroczono czas oczekiwania Tc:'
+		oczekuj_na_wpis 'Zakonczyla cykl transportowy.'
+	fi
 
 	kill -TERM "$pid"
 
@@ -99,6 +114,20 @@ uruchom_probe() {
 		}
 	' mrowisko.log || blad "Niepoprawna liczba uruchomionych robotnic."
 
+	if [[ "$tryb" == "stala" ]]; then
+		awk -v k="$K" '
+			/Zajetosc po rezerwacji miejsca:/ {
+				zajetosc = $NF + 0
+				liczba++
+				if (zajetosc < 1 || zajetosc > k) blad = 1
+				if (zajetosc == k) pelny = 1
+			}
+			END {exit (blad || liczba == 0 || !pelny) ? 1 : 0}
+		' mrowisko.log || blad "Niepoprawna zajetosc spichlerza."
+
+		echo "[TEST] Przestrzeganie pojemnosci spichlerza: OK"
+	fi
+
 	for komunikat in \
 		'Koncowa populacja robotnic: 0' \
 		'Koncowa liczba larw: 0' \
@@ -124,7 +153,7 @@ uruchom_probe() {
 	echo "[TEST] Proba obciazeniowa M=$M, K=$K: OK"
 }
 
-uruchom_probe 30 10
-uruchom_probe 60 20
+uruchom_probe 30 5 stala
+uruchom_probe 60 20 dynamiczna
 
 echo "[TEST] Testy obciazeniowe zaliczone."
