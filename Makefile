@@ -160,41 +160,9 @@ test-zamkniecia: all
 	bash tests/test_zamkniecia.sh
 	bash tests/test_zamkniecia.sh --seria
 
-#testy rejestru robotnic
-bin/test_rejestru: \
-	tests/test_rejestru.c \
-	src/rejestr.c \
-	src/pamiec.c \
-	include/rejestr.h \
-	include/pamiec.h \
-	include/stan.h
-	mkdir -p bin
-	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
-
-test-rejestru: bin/test_rejestru
-	./bin/test_rejestru
-
-#testy sledzenia zasobow robotnic
-bin/test_sledzenia: \
-	tests/test_sledzenia.c \
-	src/pamiec.c \
-	src/semafory.c \
-	src/spichlerz.c \
-	src/szyby.c \
-	include/pamiec.h \
-	include/semafory.h \
-	include/spichlerz.h \
-	include/szyby.h \
-	include/stan.h
-	mkdir -p bin
-	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
-
-test-sledzenia: bin/test_sledzenia
-	./bin/test_sledzenia
-
-#testy odzyskiwania zasobow
-bin/test_odzyskiwania: \
-	tests/test_odzyskiwania.c \
+#testy zarzadzania zasobami robotnic
+bin/test_zasobow_robotnic: \
+	tests/test_zasobow_robotnic.c \
 	src/odzyskiwanie.c \
 	src/rejestr.c \
 	src/pamiec.c \
@@ -211,8 +179,8 @@ bin/test_odzyskiwania: \
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test-odzyskiwania: bin/test_odzyskiwania
-	./bin/test_odzyskiwania
+test-zasobow-robotnic: bin/test_zasobow_robotnic
+	./bin/test_zasobow_robotnic
 
 #test awaryjnego zakonczenia
 test-awaryjnego-zakonczenia: all
@@ -263,15 +231,13 @@ test: \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
-	test-rejestru \
-	test-sledzenia \
-	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
 	test-podgladu \
-	test-czasow
+	test-czasow \
+	test-zasobow-robotnic 
 
 clean:
 	rm -rf bin
@@ -285,12 +251,10 @@ clean:
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
-	test-rejestru \
-	test-sledzenia \
-	test-odzyskiwania \
 	test-awaryjnego-zakonczenia \
 	test-cyklu-zycia \
 	test-limitow \
 	test-awarii-robotnicy \
 	test-podgladu \
-	test-czasow
+	test-czasow \
+	test-zasobow-robotnic 
