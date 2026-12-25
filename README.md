@@ -144,38 +144,36 @@ Uruchomienie wszystkich testów:
 make test
 ```
 
-Uruchomienie poszczególnych zestawów:
+### Zestawy testowe
 
-```bash
-make test-szyby
-make test-wspolbieznosci
-make test-rozrodu
-make test-kolejki
-make test-reprodukcji
-make test-pojemnosci
-make test-ewakuacji
-make test-zamkniecia
-make test-rejestru
-make test-sledzenia
-make test-odzyskiwania
-make test-awaryjnego-zakonczenia
-make test-przyrody
-make test-cyklu-zycia
-make test-limitow
-make test-awarii-robotnicy
-make test-obciazenia
-make test-podgladu
-make test-czasow
-```
+| Polecenie | Zakres testowania |
+|---|---|
+| `make test-szyby` | Synchronizacja ruchu, przepustowość, arbitraż i pierwszeństwo wyjścia. |
+| `make test-spichlerza` | Kontrola pojemności, współbieżność i próby obciążeniowe. |
+| `make test-reprodukcji` | Limity reprodukcji, komora lęgowa, kolejka komunikatów i wylęg robotnic. |
+| `make test-pojemnosci` | Rozbudowa, redukcja pojemności i ewakuacja robotnic. |
+| `make test-zamkniecia` | Zamykanie szybów, obsługa SIGRTMIN i zakończenie symulacji po czasie Tk. |
+| `make test-cyklu-zycia` | Limity Ei i Tc, czasy operacji semaforowych oraz format znaczników czasu. |
+| `make test-uruchomienia` | Walidacja parametrów i kontrola dostępnych zasobów systemowych. |
+| `make test-podgladu` | Aktualizacja i zakończenie działania podglądu stanu mrowiska. |
+| `make test-zasobow-robotnic` | Rejestr robotnic, śledzenie i odzyskiwanie zasobów. |
+| `make test-awarii` | Awaria procesu robotnicy, awaryjne zatrzymanie i usuwanie zasobów IPC. |
 
-Testy sprawdzają kierunek ruchu, przepustowość, arbitraż, pierwszeństwo wyjścia, dynamiczną zmianę przepustowości, blokowanie procesów oraz ich odblokowanie po zwolnieniu szybu.
-Testy obejmują również kontrolę pojemności komory lęgowej, komunikację przez kolejkę, dynamiczną reprodukcję, kontrolowane zakończenie symulacji oraz zwalnianie zasobów IPC.
-Test integracyjny reprodukcji uruchamia symulację w osobnym katalogu tymczasowym i automatycznie kończy ją po wykryciu aktywności nowej robotnicy.
-Testy zdarzeń przyrody obejmują zmianę pojemności spichlerza, aktualizowanie blokad semaforowych, przerywanie wyładunku podczas ewakuacji oraz zamykanie szybów transportowych.
-Test integracyjny zamknięcia mrowiska sprawdza zamknięcie wszystkich szybów, upłynięcie czasu Tk, kolejność zakończenia robotnic i królowej, końcowy stan pamięci dzielonej oraz usunięcie zasobów IPC.
-Rozszerzone testy sprawdzają także rejestr robotnic, odzyskiwanie zasobów po awarii procesu, dwufazowe zatrzymanie symulacji i usuwanie IPC oraz odbiór serii sygnałów czasu rzeczywistego z zachowaniem kolejności i sprawdzeniem argumentu.
-Test podglądu sprawdza aktualizację pojemności mrowiska po odebraniu sygnałów, niezależne zakończenie procesu podglądu oraz automatyczne zakończenie odczytu po usunięciu zasobów IPC.
-Test czasów sprawdza rzeczywisty czas blokowania operacji semaforowych z dokładnością do milisekund oraz zachowanie dotychczasowych jednostek czasu Tc i Tink.
+Testy podzielono na dziesięć zestawów odpowiadających poszczególnym
+mechanizmom symulacji. Powiązane scenariusze zostały połączone w celu
+ograniczenia powtarzającego się kodu oraz uproszczenia uruchamiania
+i interpretowania wyników testów.
+
+Zachowano wszystkie zakresy testowania zadeklarowane w pierwotnym
+opisie projektu.
+
+Testy integracyjne wykorzystują osobne katalogi tymczasowe, dzięki
+czemu nie nadpisują logów właściwej symulacji. Sprawdzają również,
+zależnie od scenariusza, kody zakończenia, stan końcowy mrowiska,
+pozostałe procesy i usunięcie zasobów IPC.
+
+W przypadku niepowodzenia testu integracyjnego logi diagnostyczne
+pozostają w katalogu tymczasowym.
 
 ## Logi
 

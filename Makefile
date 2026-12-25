@@ -182,10 +182,9 @@ bin/test_zasobow_robotnic: \
 test-zasobow-robotnic: bin/test_zasobow_robotnic
 	./bin/test_zasobow_robotnic
 
-
-#test limitow systemowych
-test-limitow: all
-	bash tests/test_limitow.sh
+#testy parametrow i limitow systemowych
+test-uruchomienia: all
+	bash tests/test_uruchomienia.sh
 
 #test awarii robotnicy
 bin/test_awarii_robotnicy: \
@@ -197,9 +196,6 @@ bin/test_awarii_robotnicy: \
 	include/stan.h
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
-
-test-awarii-robotnicy: all bin/test_awarii_robotnicy
-	bash tests/test_awarii_robotnicy.sh
 
 test-awarii: all bin/test_awarii_robotnicy
 	bash tests/test_awarii.sh
@@ -228,9 +224,9 @@ test: \
 	test-pojemnosci \
 	test-zamkniecia \
 	test-cyklu-zycia \
-	test-limitow \
+	test-uruchomienia \
 	test-podgladu \
-	test-zasobow-robotnic  \
+	test-zasobow-robotnic \
 	test-awarii
 
 clean:
@@ -246,7 +242,7 @@ clean:
 	test-pojemnosci \
 	test-zamkniecia \
 	test-cyklu-zycia \
-	test-limitow \
+	test-uruchomienia \
 	test-podgladu \
 	test-zasobow-robotnic \
 	test-awarii
