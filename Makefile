@@ -182,9 +182,6 @@ bin/test_zasobow_robotnic: \
 test-zasobow-robotnic: bin/test_zasobow_robotnic
 	./bin/test_zasobow_robotnic
 
-#test cyklu mrowki
-test-cyklu-zycia: all
-	bash tests/test_cyklu_zycia.sh
 
 #test limitow systemowych
 test-limitow: all
@@ -211,7 +208,7 @@ test-awarii: all bin/test_awarii_robotnicy
 test-podgladu: all
 	bash tests/test_podgladu.sh
 
-#testy czasow
+#testy cyklu zycia i czasow
 bin/test_czasow: \
 	tests/test_czasow.c \
 	src/semafory.c \
@@ -219,8 +216,9 @@ bin/test_czasow: \
 	mkdir -p bin
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
-test-czasow: bin/test_czasow
+test-cyklu-zycia: all bin/test_czasow
 	./bin/test_czasow
+	bash tests/test_cyklu_zycia.sh
 
 #uruchomienie wszystkich testow
 test: \
@@ -232,7 +230,6 @@ test: \
 	test-cyklu-zycia \
 	test-limitow \
 	test-podgladu \
-	test-czasow \
 	test-zasobow-robotnic  \
 	test-awarii
 
@@ -251,6 +248,5 @@ clean:
 	test-cyklu-zycia \
 	test-limitow \
 	test-podgladu \
-	test-czasow \
 	test-zasobow-robotnic \
 	test-awarii

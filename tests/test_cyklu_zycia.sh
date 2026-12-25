@@ -88,16 +88,31 @@ pid=""
 awk '
 	match($0, /\[MROWKA [0-9]+\]/) {
 		id = substr($0, RSTART, RLENGTH)
+
+		if (/Rozpoczeto prace\./) {
+			if (id in ei || $NF !~ /^[0-9]+$/ || $NF < 1) blad = 1
+			ei[id] = $NF + 0
+		}
+		if (/Rozpoczyna cykl/) {
+			if (!(id in ei) || zakonczona[id]) blad = 1
+		}
+		if (/Zakonczyla cykl transportowy\./) {
+			if (zakonczona[id] || !(id in ei) || ++cykle[id] > ei[id]) blad = 1
+		}
+		if (/Osiagnieto limit cykli\./) {
+			if (zakonczona[id] || !(id in ei) || cykle[id] != ei[id]) blad = 1
+			zakonczona[id] = 1
+		}
 		if (/Przekroczono czas oczekiwania Tc:/) {
+			if (zakonczona[id] || !(id in ei) || cykle[id] >= ei[id]) blad = 1
 			zakonczona[id] = 1
 			liczba++
 		}
-		if (zakonczona[id] && /Rozpoczyna cykl|Zakonczyla cykl transportowy/) blad = 1
 	}
 	END {exit (blad || liczba == 0) ? 1 : 0}
-' mrowisko.log || blad "Niepoprawne zakonczenie robotnicy po Tc."
+' mrowisko.log || blad "Niepoprawny przebieg cyklu zycia robotnicy."
 
-echo "[TEST] Czas oczekiwania Tc: OK"
+echo "[TEST] Kontrola limitow Ei i Tc podczas symulacji: OK"
 
 sprawdz_ipc -m '[PAMIEC] Utworzono segment o ID: '
 sprawdz_ipc -s '[SEMAFORY] Utworzono zbior o ID: '
