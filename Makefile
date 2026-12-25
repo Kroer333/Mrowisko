@@ -182,10 +182,6 @@ bin/test_zasobow_robotnic: \
 test-zasobow-robotnic: bin/test_zasobow_robotnic
 	./bin/test_zasobow_robotnic
 
-#test awaryjnego zakonczenia
-test-awaryjnego-zakonczenia: all
-	bash tests/test_awaryjnego_zakonczenia.sh
-
 #test cyklu mrowki
 test-cyklu-zycia: all
 	bash tests/test_cyklu_zycia.sh
@@ -208,6 +204,8 @@ bin/test_awarii_robotnicy: \
 test-awarii-robotnicy: all bin/test_awarii_robotnicy
 	bash tests/test_awarii_robotnicy.sh
 
+test-awarii: all bin/test_awarii_robotnicy
+	bash tests/test_awarii.sh
 
 #test podgladu
 test-podgladu: all
@@ -231,13 +229,12 @@ test: \
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
-	test-awaryjnego-zakonczenia \
 	test-cyklu-zycia \
 	test-limitow \
-	test-awarii-robotnicy \
 	test-podgladu \
 	test-czasow \
-	test-zasobow-robotnic 
+	test-zasobow-robotnic  \
+	test-awarii
 
 clean:
 	rm -rf bin
@@ -251,10 +248,9 @@ clean:
 	test-reprodukcji \
 	test-pojemnosci \
 	test-zamkniecia \
-	test-awaryjnego-zakonczenia \
 	test-cyklu-zycia \
 	test-limitow \
-	test-awarii-robotnicy \
 	test-podgladu \
 	test-czasow \
-	test-zasobow-robotnic 
+	test-zasobow-robotnic \
+	test-awarii
